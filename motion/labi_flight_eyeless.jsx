@@ -55,6 +55,7 @@ function pivot(l, p) { T(l, "ADBE Anchor Point").setValue(p); T(l, "ADBE Positio
 function mir(pts) { var r = []; for (var i = 0; i < pts.length; i++) r.push([2 * CX - pts[i][0], pts[i][1], pts[i][2]]); return r; }
 function keys(l, p, arr, ease) {
   var prop = T(l, p), i;
+  if (p === "ADBE Scale" && isHalf(l)) { var a2 = []; for (i = 0; i < arr.length; i++) a2.push([arr[i][0], [arr[i][1][0] / 2, arr[i][1][1] / 2]]); arr = a2; }
   for (i = 0; i < arr.length; i++) prop.setValueAtTime(arr[i][0], arr[i][1]);
   for (i = 1; i <= prop.numKeys; i++) {
     prop.setInterpolationTypeAtKey(i, KeyframeInterpolationType.BEZIER, KeyframeInterpolationType.BEZIER);
@@ -66,73 +67,151 @@ function keys(l, p, arr, ease) {
   }
 }
 function expr(l, p, code) { T(l, p).expression = code; }
+function isHalf(l) { var x = l.l ? l.l : l; for (var i = 0; i < HALF.length; i++) if (HALF[i] === x) return true; return false; }
+function setScale(l, v) { T(l, "ADBE Scale").setValue(isHalf(l) ? [v[0] / 2, v[1] / 2] : v); }
 
 
 // ---- bird builder (no chips, no sparkles); the rig pivots at the ground contact point ----------------
-var GY = 384, UP = 62, DN = 8, EYELESS = true; // EYELESS: no iris/pupil/glints, the page draws them to follow the cursor
+var GY = 384, UP = 62, DN = 8, EYELESS = true, IMAGES = null; // IMAGES: folder of PhotoCraft-painted parts (labi_paint/layers) to rig instead of vector shapes
+var HALF = [], IMPORTED = {}; // EYELESS: no iris/pupil/glints, the page draws them to follow the cursor
 function newComp(name, dur) {
   comp = proj.items.addComp(name, W, H, 1, dur, FPS);
   comp.bgColor = [0xf6/255, 0xf8/255, 0xfc/255];
   try { comp.openInViewer(); } catch (e) { log.push("open " + e); }
   return comp;
 }
-function buildBird() {
+function ellAt(o, size, at) { // extra ellipse inside the layer's group, at a local offset
+  var e = o.c.addProperty("ADBE Vector Shape - Ellipse");
+  e.property("ADBE Vector Ellipse Size").setValue(size);
+  e.property("ADBE Vector Ellipse Position").setValue(at);
+}
+function rnd(seed) { var x = Math.sin(seed * 127.1) * 43758.5453; return x - Math.floor(x); } // deterministic jitter
+function buildBirdImage() {
   var b = {}, i;
+  function part(file, name, pv) {
+    var item = IMPORTED[file];
+    if (!item) item = IMPORTED[file] = app.project.importFile(new ImportOptions(new File(IMAGES + "/" + file)));
+    var l = comp.layers.add(item); l.name = name;
+    T(l, "ADBE Anchor Point").setValue([pv[0] * 2, pv[1] * 2]); T(l, "ADBE Position").setValue(pv); T(l, "ADBE Scale").setValue([50, 50]);
+    HALF.push(l); return { l: l };
+  }
   b.shadow = L("Shadow"); ellipse(b.shadow, [190, 190], [CX, 398]);
   grad(b.shadow, 2, [0, 0], [95, 0], [[0, "#172541"], [1, "#172541"]], [[0, 0.34], [1, 0]]);
   T(b.shadow.l, "ADBE Scale").setValue([100, 14]);
+  b.footL = part("labi_0009_foot_l.png", "Foot L", [208, 380]); b.footR = part("labi_0008_foot_r.png", "Foot R", [272, 380]);
+  b.crest = part("labi_0007_crest.png", "Crest", [240, 126]);
+  b.body = part("labi_0006_body.png", "Body", [240, 384]);
+  b.eyes = [[196, 200, "L"], [284, 200, "R"]];
+  var eL = part("labi_0005_eye_l.png", "Eye L", [196, 200]), eR = part("labi_0004_eye_r.png", "Eye R", [284, 200]);
+  b.eyePieces = [eL, eR]; b.iris = []; b.pupil = []; b.gA = []; b.gB = []; b.rings = [];
+  b.tuftL = part("labi_0003_brow_l.png", "Tuft L", [230, 160]); b.tuftR = part("labi_0002_brow_r.png", "Tuft R", [250, 160]);
+  b.wingL = part("labi_0001_wing_l.png", "Wing L", [150, 214]); b.wingR = part("labi_0000_wing_r.png", "Wing R", [330, 214]);
+  b.badge = null;
+  b.rig = comp.layers.addNull(); b.rig.name = "Bird Rig"; pivot(b.rig, [CX, GY]);
+  var kids = [b.footL, b.footR, b.crest, b.body, eL, eR, b.tuftL, b.tuftR, b.wingL, b.wingR];
+  for (i = 0; i < kids.length; i++) kids[i].l.parent = b.rig;
+  return b;
+}
+function buildBird() {
+  if (IMAGES) return buildBirdImage();
+  var b = {}, i, j;
+  // ---- ground shadow
+  b.shadow = L("Shadow"); ellipse(b.shadow, [190, 190], [CX, 398]);
+  grad(b.shadow, 2, [0, 0], [95, 0], [[0, "#172541"], [1, "#172541"]], [[0, 0.34], [1, 0]]);
+  T(b.shadow.l, "ADBE Scale").setValue([100, 14]);
+  // ---- three-toed feet
   function foot(name, x) {
-    var f = L(name); ellipse(f, [46, 22], [x, 380]);
-    grad(f, 1, [0, -11], [0, 11], [[0, "#ffd37a"], [1, "#e89a1c"]]); return f;
+    var f = L(name); ellipse(f, [17, 24], [x, 380]); ellAt(f, [17, 26], [-15, -1]); ellAt(f, [17, 26], [15, -1]);
+    grad(f, 1, [0, -13], [0, 13], [[0, "#ffc46b"], [1, "#e8780f"]]); return f;
   }
   b.footL = foot("Foot L", 208); b.footR = foot("Foot R", 272);
-  var tL = [[170, 162], [157, 128], [149, 96, "s"], [184, 114], [212, 144]];
-  function tuft(name, pts, px) {
-    var t = L(name); path(t, pts, true);
-    grad(t, 1, [150, 96], [200, 160], [[0, "#8a84ff"], [1, "#4a41de"]]); pivot(t.l, [px, 160]); return t;
-  }
-  b.tuftL = tuft("Tuft L", tL, 176); b.tuftR = tuft("Tuft R", mir(tL), 304);
-  var bodyPts = [[240, 124], [292, 138], [330, 178], [346, 238], [341, 298], [318, 348], [280, 378], [240, 384], [200, 378], [162, 348], [139, 298], [134, 238], [150, 178], [188, 138]];
+  // ---- crest (little hair tuft on top), sits behind the head
+  b.crest = L("Crest"); path(b.crest, [[226, 128], [224, 100, "s"], [234, 118], [240, 92, "s"], [246, 118], [257, 101, "s"], [254, 128]], true, 0.5);
+  grad(b.crest, 1, [240, 92], [240, 128], [[0, "#3b2f9e"], [1, "#2a2170"]]); pivot(b.crest.l, [240, 126]);
+  // ---- body: round, lit from top-left
+  var bodyPts = [[240, 116], [300, 126], [342, 168], [357, 234], [351, 300], [323, 350], [282, 376], [240, 382], [198, 376], [157, 350], [129, 300], [123, 234], [138, 168], [180, 126]];
   b.body = L("Body"); path(b.body, bodyPts, true);
-  grad(b.body, 1, [180, 130], [310, 390], [[0, "#8f89ff"], [0.5, "#5e56eb"], [1, "#3a30c2"]]);
-  b.hl = L("Body Highlight"); ellipse(b.hl, [150, 150], [196, 178]);
-  grad(b.hl, 2, [0, 0], [75, 0], [[0, "#ffffff"], [1, "#ffffff"]], [[0, 0.28], [1, 0]]);
-  b.belly = L("Belly"); path(b.belly, [[240, 250], [282, 268], [297, 312], [281, 352], [240, 368], [199, 352], [183, 312], [198, 268]], true);
-  grad(b.belly, 1, [240, 250], [240, 368], [[0, "#ffffff"], [1, "#dde2ff"]]);
-  function chevron(name, y, hw) { var c = L(name); path(c, [[CX - hw, y], [CX, y + 11], [CX + hw, y]], false); stroke(c, "#aab2f6", 4.5); return c; }
-  b.chev1 = chevron("Feather 1", 318, 22); b.chev2 = chevron("Feather 2", 342, 18);
-  b.badge = L("Badge"); ellipse(b.badge, [30, 30], [CX, 284]);
+  grad(b.body, 2, [200, 168], [440, 168], [[0, "#a7a2ff"], [0.42, "#5e56eb"], [1, "#2e2596"]]);
+  // ---- feather texture over the body (small darker scallops), skipping belly and eyes
+  b.texture = L("Body Feathers");
+  for (j = 0; j < 160; j++) {
+    var gx = 128 + (j % 16) * 15 + (Math.floor(j / 16) % 2) * 7 + (rnd(j) - 0.5) * 5, gy = 130 + Math.floor(j / 16) * 25 + (rnd(j + 99) - 0.5) * 6;
+    var inBody = Math.pow((gx - 240) / 108, 2) + Math.pow((gy - 250) / 124, 2) < 0.86;
+    var inBelly = Math.pow((gx - 240) / 74, 2) + Math.pow((gy - 312) / 78, 2) < 1;
+    var nearEye = Math.pow(gx - 196, 2) + Math.pow(gy - 200, 2) < 56 * 56 || Math.pow(gx - 284, 2) + Math.pow(gy - 200, 2) < 56 * 56;
+    if (!inBody || inBelly || nearEye || gy > 352) continue;
+    path(b.texture, [[gx - 5, gy - 1], [gx, gy + 4], [gx + 5, gy - 1]], false, 0.8);
+  }
+  stroke(b.texture, "#2e2596", 2); T(b.texture.l, "ADBE Opacity").setValue(55);
+  b.hl = L("Body Highlight"); ellipse(b.hl, [170, 150], [190, 160]);
+  grad(b.hl, 2, [0, 0], [85, 0], [[0, "#ffffff"], [1, "#ffffff"]], [[0, 0.3], [1, 0]]);
+  // ---- belly: lighter, covered in rows of feather scallops
+  b.belly = L("Belly"); path(b.belly, [[240, 236], [288, 252], [312, 300], [304, 346], [272, 372], [240, 378], [208, 372], [176, 346], [168, 300], [192, 252]], true);
+  grad(b.belly, 1, [240, 236], [240, 378], [[0, "#f1f0ff"], [1, "#c5c1ff"]]);
+  b.bellyFeathers = L("Belly Feathers");
+  for (var r = 0; r < 7; r++) {
+    var y = 270 + r * 15, half = (r < 3 ? 44 + r * 10 : 64 - (r - 3) * 11), off = (r % 2) * 9;
+    for (var x = 240 - half + off; x <= 240 + half - 4; x += 18) {
+      if (Math.abs(x - 240) < 20 && y < 304) continue; // leave room for the badge
+      path(b.bellyFeathers, [[x - 5.5, y], [x, y + 6], [x + 5.5, y]], false, 0.9);
+    }
+  }
+  stroke(b.bellyFeathers, "#8d86ee", 2.2); T(b.bellyFeathers.l, "ADBE Opacity").setValue(80);
+  // ---- LaborHub check badge
+  b.badge = L("Badge"); ellipse(b.badge, [30, 30], [CX, 286]);
   grad(b.badge, 1, [0, -15], [0, 15], [[0, "#3be0ad"], [1, "#0b8f6b"]]);
   b.check = L("Check"); path(b.check, [[-7, 0], [-2, 5], [8, -6]], false, 0.6);
-  T(b.check.l, "ADBE Position").setValue([CX, 284]); stroke(b.check, "#ffffff", 3.6);
-  b.disc = L("Face Disc"); ellipse(b.disc, [168, 112], [CX, 214]);
-  grad(b.disc, 1, [0, -56], [0, 56], [[0, "#a29dff"], [1, "#6d65f2"]], [[0, 0.55], [1, 0.25]]);
-  b.eyes = [[203, 208, "L"], [277, 208, "R"]]; b.eyePieces = []; b.iris = []; b.pupil = []; b.gA = []; b.gB = []; b.rings = [];
+  T(b.check.l, "ADBE Position").setValue([CX, 286]); stroke(b.check, "#ffffff", 3.6);
+  // ---- face shading (soft occlusion between the eyes)
+  b.disc = L("Face Disc"); ellipse(b.disc, [200, 120], [CX, 206]);
+  grad(b.disc, 2, [0, 0], [100, 0], [[0, "#2e2596"], [1, "#2e2596"]], [[0, 0.32], [1, 0]]);
+  // ---- big eyes: dark socket, shaded eyeball (iris/pupil drawn by the page when EYELESS)
+  b.eyes = [[196, 200, "L"], [284, 200, "R"]]; b.eyePieces = []; b.iris = []; b.pupil = []; b.gA = []; b.gB = []; b.rings = [];
   for (i = 0; i < 2; i++) {
     var ex = b.eyes[i][0], ey = b.eyes[i][1], n = b.eyes[i][2];
-    var ring = L("Eye Ring " + n); ellipse(ring, [88, 88], [ex, ey]);
-    grad(ring, 1, [0, -44], [0, 44], [[0, "#ffffff"], [1, "#c9cfff"]], [[0, 0.9], [1, 0.9]]);
-    var ball = L("Eye " + n); ellipse(ball, [72, 72], [ex, ey]);
-    grad(ball, 2, [-6, -8], [34, -8], [[0, "#ffffff"], [0.8, "#f1f3ff"], [1, "#d9ddf8"]]);
+    var ring = L("Eye Ring " + n); ellipse(ring, [98, 98], [ex, ey + 3]);
+    grad(ring, 2, [0, 0], [49, 0], [[0, "#231a7a"], [1, "#231a7a"]], [[0.75, 0.55], [1, 0]]);
+    var ball = L("Eye " + n); ellipse(ball, [84, 84], [ex, ey]);
+    grad(ball, 2, [-10, -12], [44, -12], [[0, "#ffffff"], [0.7, "#f3f4ff"], [1, "#cfd3f2"]]);
     b.rings.push(ring);
     if (EYELESS) { b.eyePieces.push(ball); continue; }
-    var ir = L("Iris " + n); ellipse(ir, [42, 42], [ex, ey + 1]);
-    grad(ir, 2, [0, 0], [21, 0], [[0, "#6fd3ff"], [0.6, "#1ba9e5"], [1, "#0d5f94"]]);
-    var pu = L("Pupil " + n); ellipse(pu, [19, 19], [ex, ey + 1]); solid(pu, "#172541");
-    var g1 = L("Glint A " + n); ellipse(g1, [11, 11], [ex - 7, ey - 7]); solid(g1, "#ffffff");
-    var g2 = L("Glint B " + n); ellipse(g2, [5, 5], [ex + 7, ey + 7]); solid(g2, "#ffffff", 80);
-    b.eyePieces.push(ir, pu, g1, g2); b.eyePieces.splice(b.eyePieces.length - 4, 0, ball); b.iris.push(ir); b.pupil.push(pu); b.gA.push(g1); b.gB.push(g2);
+    var ir = L("Iris " + n); ellipse(ir, [46, 46], [ex, ey + 1]);
+    grad(ir, 2, [0, 0], [23, 0], [[0, "#7fdcff"], [0.55, "#1ba9e5"], [0.85, "#0d5f94"], [1, "#0a3f66"]]);
+    var pu = L("Pupil " + n); ellipse(pu, [22, 22], [ex, ey + 1]); solid(pu, "#172541");
+    var g1 = L("Glint A " + n); ellipse(g1, [12, 12], [ex - 8, ey - 8]); solid(g1, "#ffffff");
+    var g2 = L("Glint B " + n); ellipse(g2, [6, 6], [ex + 8, ey + 8]); solid(g2, "#ffffff", 80);
+    b.eyePieces.push(ball, ir, pu, g1, g2); b.iris.push(ir); b.pupil.push(pu); b.gA.push(g1); b.gB.push(g2);
   }
-  b.beak = L("Beak"); path(b.beak, [[226, 238], [240, 231], [254, 238], [240, 264, "s"]], true, 0.9);
-  grad(b.beak, 1, [240, 231], [240, 264], [[0, "#ffd37a"], [1, "#ea9d1c"]]);
-  var wp = [[154, 224], [130, 256], [119, 300], [123, 340, "s"], [136, 321, "s"], [147, 346, "s"], [158, 322, "s"], [169, 340, "s"], [171, 292], [167, 250]];
-  function wing(name, pts, px) {
-    var w = L(name); path(w, pts, true, 0.9);
-    grad(w, 1, [120, 230], [170, 340], [[0, "#6a62f2"], [1, "#2f26a8"]]); pivot(w.l, [px, 226]); return w;
+  // ---- bushy eyebrows (the old ear tufts; they keep the same names so the animation still drives them)
+  function brow(name, mirror) {
+    var pts = [[150, 148], [134, 124, "s"], [158, 130], [162, 110, "s"], [180, 128], [192, 113, "s"], [204, 134], [218, 126, "s"], [226, 146], [240, 162, "s"], [222, 168], [196, 158], [170, 152]];
+    var t = L(name); path(t, mirror ? mir(pts) : pts, true, 0.6);
+    grad(t, 1, [mirror ? 334 : 146, 112], [mirror ? 334 : 146, 166], [[0, "#4b40c4"], [1, "#1f1866"]]);
+    pivot(t.l, mirror ? [2 * CX - 230, 160] : [230, 160]); return t;
   }
-  b.wingL = wing("Wing L", wp, 154); b.wingR = wing("Wing R", mir(wp), 2 * CX - 154);
+  b.tuftL = brow("Tuft L", false); b.tuftR = brow("Tuft R", true);
+  // ---- beak with a highlight
+  b.beak = L("Beak"); path(b.beak, [[224, 236], [240, 228], [256, 236], [240, 268, "s"]], true, 0.9);
+  grad(b.beak, 1, [240, 228], [240, 268], [[0, "#ffc46b"], [1, "#e8780f"]]);
+  b.beakHl = L("Beak Highlight"); ellipse(b.beakHl, [10, 6], [236, 236]); solid(b.beakHl, "#fff1d6", 70);
+  // ---- wings: long flight feathers, lighter coverts on top, feather separators
+  var wp = [[150, 212], [124, 242], [108, 290], [106, 330], [110, 354, "s"], [121, 338, "s"], [131, 362, "s"], [143, 340, "s"], [155, 360, "s"], [161, 330], [167, 280], [166, 236]];
+  var cp = [[152, 214], [130, 238], [120, 276], [126, 300, "s"], [136, 292, "s"], [144, 306, "s"], [154, 293, "s"], [164, 302, "s"], [167, 262], [163, 228]];
+  var lines = [[[121, 300], [121, 336]], [[133, 304], [131, 356]], [[145, 306], [143, 338]], [[156, 304], [155, 354]]];
+  function wing(name, mirror, px) {
+    var m = function (pts) { return mirror ? mir(pts) : pts; }, mp = function (x, y) { return [mirror ? 2 * CX - x : x, y]; };
+    var w = L(name); path(w, m(wp), true, 0.9);
+    grad(w, 1, mp(120, 220), mp(160, 360), [[0, "#6d65f5"], [1, "#2d24a6"]]); pivot(w.l, [px, 214]);
+    var cv = L(name + " Coverts"); path(cv, m(cp), true, 0.9);
+    grad(cv, 1, mp(130, 214), mp(150, 306), [[0, "#9a94ff"], [1, "#5a51e0"]]);
+    var ln = L(name + " Lines"); for (var q = 0; q < lines.length; q++) path(ln, m(lines[q]), false); stroke(ln, "#221a7a", 2); T(ln.l, "ADBE Opacity").setValue(60);
+    ln.l.parent = w.l; cv.l.parent = w.l;
+    return w;
+  }
+  b.wingL = wing("Wing L", false, 150); b.wingR = wing("Wing R", true, 2 * CX - 150);
+  // ---- rig
   b.rig = comp.layers.addNull(); b.rig.name = "Bird Rig"; pivot(b.rig, [CX, GY]);
-  var kids = [b.footL, b.footR, b.tuftL, b.tuftR, b.body, b.hl, b.belly, b.chev1, b.chev2, b.badge, b.check, b.disc, b.beak, b.wingL, b.wingR].concat(b.eyePieces);
+  var kids = [b.footL, b.footR, b.crest, b.body, b.texture, b.hl, b.belly, b.bellyFeathers, b.badge, b.check, b.disc, b.tuftL, b.tuftR, b.beak, b.beakHl, b.wingL, b.wingR].concat(b.eyePieces);
   for (i = 0; i < b.rings.length; i++) kids.push(b.rings[i]);
   for (i = 0; i < kids.length; i++) kids[i].l.parent = b.rig;
   return b;
@@ -147,7 +226,7 @@ function lookOff(b, offs, k) { // offs: [[t, dx, dy]]
   if (EYELESS) return;
   var i, j;
   for (i = 0; i < 2; i++) {
-    var ex = b.eyes[i][0], ey = b.eyes[i][1], sets = [[b.iris[i], ex, ey + 1, 1], [b.pupil[i], ex, ey + 1, 1.12], [b.gA[i], ex - 7, ey - 7, 0.9], [b.gB[i], ex + 7, ey + 7, 0.9]];
+    var ex = b.eyes[i][0], ey = b.eyes[i][1], sets = [[b.iris[i], ex, ey + 1, 1], [b.pupil[i], ex, ey + 1, 1.12], [b.gA[i], ex - 8, ey - 8, 0.9], [b.gB[i], ex + 8, ey + 8, 0.9]];
     for (j = 0; j < sets.length; j++) {
       var arr = [], m;
       for (m = 0; m < offs.length; m++) arr.push([offs[m][0], [sets[j][1] + offs[m][1] * sets[j][3], sets[j][2] + offs[m][2] * sets[j][3]]]);
@@ -200,7 +279,7 @@ var F = buildBird();
 flap(F, [[0, UP], [0.2, DN], [0.4, UP], [0.6, DN], [0.8, UP]]);
 rigY(F, [[0, -58], [0.2, -66], [0.4, -58], [0.6, -66], [0.8, -58]]);
 keys(F.rig, "ADBE Scale", [[0, [100, 100]], [0.2, [97, 104]], [0.4, [100, 100]], [0.6, [97, 104]], [0.8, [100, 100]]], 60);
-(function () { var f = [[F.footL, 208], [F.footR, 272]], i; for (i = 0; i < 2; i++) { T(f[i][0], "ADBE Position").setValue([f[i][1], 366]); T(f[i][0], "ADBE Scale").setValue([88, 72]); } })();
+(function () { var f = [[F.footL, 208], [F.footR, 272]], i; for (i = 0; i < 2; i++) { T(f[i][0], "ADBE Position").setValue([f[i][1], 366]); setScale(f[i][0], [88, 72]); } })();
 T(F.shadow.l, "ADBE Scale").setValue([55, 8]); T(F.shadow.l, "ADBE Opacity").setValue(45);
 expr(F.shadow.l, "ADBE Scale", "s=Math.sin(2*Math.PI*time/0.4); [55-4*s, 8-0.4*s]");
 expr(F.tuftL.l, "ADBE Rotate Z", "-6+5*Math.sin(2*Math.PI*time/0.4)"); expr(F.tuftR.l, "ADBE Rotate Z", "6-5*Math.sin(2*Math.PI*time/0.4)");
@@ -229,7 +308,7 @@ keys(Hp.rig, "ADBE Scale", [[0, [100, 100]], [0.08, [107, 90]], [0.2, [94, 108]]
 flap(Hp, [[0, 0], [0.08, 0], [0.2, 55], [0.3, 18], [0.37, 0], [0.47, 0], [0.58, 40], [0.66, 8], [0.74, 0], [1.2, 0]]);
 keys(Hp.shadow, "ADBE Scale", [[0, [100, 14]], [0.2, [76, 11]], [0.36, [100, 14]], [0.58, [88, 12.5]], [0.72, [100, 14]], [1.2, [100, 14]]], 60);
 keys(Hp.shadow, "ADBE Opacity", [[0, 100], [0.2, 62], [0.36, 100], [0.58, 82], [0.72, 100], [1.2, 100]], 60);
-keys(Hp.badge, "ADBE Scale", [[0, [100, 100]], [0.2, [132, 132]], [0.36, [100, 100]], [1.2, [100, 100]]], 60);
+if (Hp.badge) keys(Hp.badge, "ADBE Scale", [[0, [100, 100]], [0.2, [132, 132]], [0.36, [100, 100]], [1.2, [100, 100]]], 60);
 expr(Hp.tuftL.l, "ADBE Rotate Z", "(time>0.12&&time<0.78)?-5*Math.sin(time*28):0");
 expr(Hp.tuftR.l, "ADBE Rotate Z", "(time>0.12&&time<0.78)?5*Math.sin(time*28+1):0");
 blinks(Hp, [0.86], 1.2);
@@ -241,7 +320,7 @@ var Sp = buildBird();
 flap(Sp, [[0, UP], [0.2, DN], [0.4, UP], [0.6, DN], [0.8, UP], [1.0, DN], [1.2, UP]]);
 rigY(Sp, [[0, -58], [0.2, -66], [0.4, -58], [0.6, -66], [0.8, -58], [1.0, -66], [1.2, -58]]);
 keys(Sp.rig, "ADBE Scale", [[0, [100, 100]], [0.2, [97, 104]], [0.4, [100, 100]], [0.6, [97, 104]], [0.8, [100, 100]], [1.0, [97, 104]], [1.2, [100, 100]]], 60);
-(function () { var f = [[Sp.footL, 208], [Sp.footR, 272]], i; for (i = 0; i < 2; i++) { T(f[i][0], "ADBE Position").setValue([f[i][1], 366]); T(f[i][0], "ADBE Scale").setValue([88, 72]); } })();
+(function () { var f = [[Sp.footL, 208], [Sp.footR, 272]], i; for (i = 0; i < 2; i++) { T(f[i][0], "ADBE Position").setValue([f[i][1], 366]); setScale(f[i][0], [88, 72]); } })();
 T(Sp.shadow.l, "ADBE Opacity").setValue(45);
 expr(Sp.shadow.l, "ADBE Scale", "s=Math.sin(2*Math.PI*time/0.4); [55-4*s, 8-0.4*s]");
 expr(Sp.tuftL.l, "ADBE Rotate Z", "-6+5*Math.sin(2*Math.PI*time/0.4)"); expr(Sp.tuftR.l, "ADBE Rotate Z", "6-5*Math.sin(2*Math.PI*time/0.4)");

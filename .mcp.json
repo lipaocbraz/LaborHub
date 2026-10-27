@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "effectcraft": {
+      "command": "/Users/felipebraz/.local/bin/effectcraft-cli",
+      "args": [
+        "mcp"
+      ]
+    },
+    "photocraft": {
+      "command": "/Users/felipebraz/.local/bin/photocraft-cli",
+      "args": [
+        "mcp"
+      ]
+    },
+    "vectorcraft": {
+      "command": "/Users/felipebraz/.local/bin/vectorcraft-cli",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

@@ -23,7 +23,7 @@ for (var n = 1; n <= app.project.numItems; n++) {
       if (tl) { var dx = qx - ta[0], dy = qy - ta[1]; qx = tp[0] + ts * (Math.cos(rot) * dx - Math.sin(rot) * dy); qy = tp[1] + ts * (Math.sin(rot) * dx + Math.cos(rot) * dy); }
       res.push(round(qx, 1), round(qy, 1));
     }
-    var blink = at(eL, "ADBE Scale", t)[1] / 100;
+    var es = at(eL, "ADBE Scale", t), blink = es[1] / es[0];
     arr.push([res[0], res[1], res[2], res[3], round(rot * 180 / PI, 2), round(sx * ts, 3), round(sy * ts, 3), round(blink, 2)]);
   }
   out[key] = arr;
