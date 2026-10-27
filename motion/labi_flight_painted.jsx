@@ -55,7 +55,8 @@ function pivot(l, p) { T(l, "ADBE Anchor Point").setValue(p); T(l, "ADBE Positio
 function mir(pts) { var r = []; for (var i = 0; i < pts.length; i++) r.push([2 * CX - pts[i][0], pts[i][1], pts[i][2]]); return r; }
 function keys(l, p, arr, ease) {
   var prop = T(l, p), i;
-  if (p === "ADBE Scale" && isHalf(l)) { var a2 = []; for (i = 0; i < arr.length; i++) a2.push([arr[i][0], [arr[i][1][0] / 2, arr[i][1][1] / 2]]); arr = a2; }
+  var f0 = factorOf(l);
+  if (p === "ADBE Scale" && f0 !== 1) { var a2 = []; for (i = 0; i < arr.length; i++) a2.push([arr[i][0], [arr[i][1][0] * f0, arr[i][1][1] * f0]]); arr = a2; }
   for (i = 0; i < arr.length; i++) prop.setValueAtTime(arr[i][0], arr[i][1]);
   for (i = 1; i <= prop.numKeys; i++) {
     prop.setInterpolationTypeAtKey(i, KeyframeInterpolationType.BEZIER, KeyframeInterpolationType.BEZIER);
@@ -67,13 +68,21 @@ function keys(l, p, arr, ease) {
   }
 }
 function expr(l, p, code) { T(l, p).expression = code; }
-function isHalf(l) { var x = l.l ? l.l : l; for (var i = 0; i < HALF.length; i++) if (HALF[i] === x) return true; return false; }
-function setScale(l, v) { T(l, "ADBE Scale").setValue(isHalf(l) ? [v[0] / 2, v[1] / 2] : v); }
+function factorOf(l) { var x = l.l ? l.l : l; for (var i = 0; i < SCALED.length; i++) if (SCALED[i][0] === x) return SCALED[i][1]; return 1; } // image parts: their base scale
+function setScale(l, v) { var f = factorOf(l); T(l, "ADBE Scale").setValue([v[0] * f, v[1] * f]); }
 
 
 // ---- bird builder (no chips, no sparkles); the rig pivots at the ground contact point ----------------
-var GY = 384, UP = 62, DN = 8, EYELESS = true, IMAGES = "/Users/felipebraz/LaborHub/motion/labi_paint/layers"; // IMAGES: folder of PhotoCraft-painted parts (labi_paint/layers) to rig instead of vector shapes
-var HALF = [], IMPORTED = {}; // EYELESS: no iris/pupil/glints, the page draws them to follow the cursor
+var GY = 384, UP = 62, DN = 8, EYELESS = true;
+// IMG: rig image parts instead of vector shapes. Every part is a full-canvas PNG; `scale` and the comp
+// position of the canvas origin (ox, oy) place it, and pivots are given in comp coordinates.
+var IMG = null;
+var PAINTED = { dir: "/Users/felipebraz/LaborHub/motion/labi_paint/layers", scale: 0.5, ox: 0, oy: 0,
+  files: { footL: "labi_0009_foot_l.png", footR: "labi_0008_foot_r.png", crest: "labi_0007_crest.png", body: "labi_0006_body.png", eyeL: "labi_0005_eye_l.png", eyeR: "labi_0004_eye_r.png",
+    browL: "labi_0003_brow_l.png", browR: "labi_0002_brow_r.png", wingL: "labi_0001_wing_l.png", wingR: "labi_0000_wing_r.png" },
+  pivots: { eyeL: [196, 200], eyeR: [284, 200], browL: [230, 160], browR: [250, 160], wingL: [150, 214], wingR: [330, 214], crest: [240, 126] } };
+var SCALED = [], IMPORTED = {};
+IMG = PAINTED; // EYELESS: no iris/pupil/glints, the page draws them to follow the cursor
 function newComp(name, dur) {
   comp = proj.items.addComp(name, W, H, 1, dur, FPS);
   comp.bgColor = [0xf6/255, 0xf8/255, 0xfc/255];
@@ -88,32 +97,36 @@ function ellAt(o, size, at) { // extra ellipse inside the layer's group, at a lo
 function rnd(seed) { var x = Math.sin(seed * 127.1) * 43758.5453; return x - Math.floor(x); } // deterministic jitter
 function buildBirdImage() {
   var b = {}, i;
-  function part(file, name, pv) {
+  function part(key, name, pv) {
+    var file = IMG.files[key];
+    if (!file) return null;
     var item = IMPORTED[file];
-    if (!item) item = IMPORTED[file] = app.project.importFile(new ImportOptions(new File(IMAGES + "/" + file)));
+    if (!item) item = IMPORTED[file] = app.project.importFile(new ImportOptions(new File(IMG.dir + "/" + file)));
     var l = comp.layers.add(item); l.name = name;
-    T(l, "ADBE Anchor Point").setValue([pv[0] * 2, pv[1] * 2]); T(l, "ADBE Position").setValue(pv); T(l, "ADBE Scale").setValue([50, 50]);
-    HALF.push(l); return { l: l };
+    T(l, "ADBE Anchor Point").setValue([(pv[0] - IMG.ox) / IMG.scale, (pv[1] - IMG.oy) / IMG.scale]); T(l, "ADBE Position").setValue(pv);
+    T(l, "ADBE Scale").setValue([IMG.scale * 100, IMG.scale * 100]);
+    SCALED.push([l, IMG.scale]); return { l: l };
   }
+  var P = IMG.pivots;
   b.shadow = L("Shadow"); ellipse(b.shadow, [190, 190], [CX, 398]);
   grad(b.shadow, 2, [0, 0], [95, 0], [[0, "#172541"], [1, "#172541"]], [[0, 0.34], [1, 0]]);
   T(b.shadow.l, "ADBE Scale").setValue([100, 14]);
-  b.footL = part("labi_0009_foot_l.png", "Foot L", [208, 380]); b.footR = part("labi_0008_foot_r.png", "Foot R", [272, 380]);
-  b.crest = part("labi_0007_crest.png", "Crest", [240, 126]);
-  b.body = part("labi_0006_body.png", "Body", [240, 384]);
-  b.eyes = [[196, 200, "L"], [284, 200, "R"]];
-  var eL = part("labi_0005_eye_l.png", "Eye L", [196, 200]), eR = part("labi_0004_eye_r.png", "Eye R", [284, 200]);
+  b.footL = part("footL", "Foot L", P.footL || [208, 380]); b.footR = part("footR", "Foot R", P.footR || [272, 380]);
+  b.crest = part("crest", "Crest", P.crest || [240, 126]);
+  b.body = part("body", "Body", [240, 384]);
+  b.eyes = [[P.eyeL[0], P.eyeL[1], "L"], [P.eyeR[0], P.eyeR[1], "R"]];
+  var eL = part("eyeL", "Eye L", P.eyeL), eR = part("eyeR", "Eye R", P.eyeR);
   b.eyePieces = [eL, eR]; b.iris = []; b.pupil = []; b.gA = []; b.gB = []; b.rings = [];
-  b.tuftL = part("labi_0003_brow_l.png", "Tuft L", [230, 160]); b.tuftR = part("labi_0002_brow_r.png", "Tuft R", [250, 160]);
-  b.wingL = part("labi_0001_wing_l.png", "Wing L", [150, 214]); b.wingR = part("labi_0000_wing_r.png", "Wing R", [330, 214]);
+  b.tuftL = part("browL", "Tuft L", P.browL); b.tuftR = part("browR", "Tuft R", P.browR);
+  b.wingL = part("wingL", "Wing L", P.wingL); b.wingR = part("wingR", "Wing R", P.wingR);
   b.badge = null;
   b.rig = comp.layers.addNull(); b.rig.name = "Bird Rig"; pivot(b.rig, [CX, GY]);
   var kids = [b.footL, b.footR, b.crest, b.body, eL, eR, b.tuftL, b.tuftR, b.wingL, b.wingR];
-  for (i = 0; i < kids.length; i++) kids[i].l.parent = b.rig;
+  for (i = 0; i < kids.length; i++) if (kids[i]) kids[i].l.parent = b.rig;
   return b;
 }
 function buildBird() {
-  if (IMAGES) return buildBirdImage();
+  if (IMG) return buildBirdImage();
   var b = {}, i, j;
   // ---- ground shadow
   b.shadow = L("Shadow"); ellipse(b.shadow, [190, 190], [CX, 398]);
@@ -216,6 +229,46 @@ function buildBird() {
   for (i = 0; i < kids.length; i++) kids[i].l.parent = b.rig;
   return b;
 }
+// Feet with a life of their own (image rigs whose legs are part of the body: IMG.keepFeet). Each foot
+// pivots at its ankle; keys: [t, rotation°, dy px, [scaleX, scaleY]], the right foot mirrors the rotation.
+function feetKeys(b, keysL, rightLag) {
+  var feet = [[b.footL, 1, 0], [b.footR, -1, rightLag || 0]], i, j;
+  for (i = 0; i < 2; i++) {
+    var f = feet[i][0], sign = feet[i][1], lag = feet[i][2], base = T(f, "ADBE Position").value, rot = [], pos = [], sc = [];
+    for (j = 0; j < keysL.length; j++) {
+      var k = keysL[j], t = (j === 0 || j === keysL.length - 1) ? k[0] : k[0] + lag;
+      rot.push([t, sign * k[1]]); pos.push([t, [base[0], base[1] + k[2]]]); sc.push([t, k[3] || [100, 100]]);
+    }
+    keys(f, "ADBE Rotate Z", rot, 55); keys(f, "ADBE Position", pos, 55); keys(f, "ADBE Scale", sc, 55);
+  }
+}
+function feetAnim(b, clip) {
+  if (!(IMG && IMG.keepFeet)) return;
+  var DANGLE = [[0, 7, 1], [0.2, -5, 2.5], [0.4, 7, 1], [0.6, -5, 2.5], [0.8, 7, 1], [1.0, -5, 2.5], [1.2, 7, 1]]; // the legs live in the body: drop at most ~2 px
+  if (clip === "idle") {
+    // a little weight shift: left foot taps at 2 s, right foot at 4.2 s, toes wiggle at 3.2 s
+    var tap = function (f, t0, sign, wig) {
+      var base = T(f, "ADBE Position").value;
+      keys(f, "ADBE Position", [[0, base], [t0, base], [t0 + 0.15, [base[0], base[1] - 7]], [t0 + 0.3, base], [6, base]], 55);
+      keys(f, "ADBE Rotate Z", [[0, 0], [t0, 0], [t0 + 0.15, sign * -8], [t0 + 0.3, 0], [6, 0]], 55);
+      var sc = [[0, [100, 100]], [t0, [100, 100]], [t0 + 0.3, [106, 94]], [t0 + 0.45, [100, 100]]];
+      if (wig) sc.push([wig, [100, 100]], [wig + 0.1, [108, 96]], [wig + 0.22, [100, 100]]);
+      sc.push([6, [100, 100]]); keys(f, "ADBE Scale", sc, 55);
+    };
+    tap(b.footL, 2.0, 1, 3.2); tap(b.footR, 4.2, -1, null);
+  } else if (clip === "takeoff") {
+    feetKeys(b, [[0, 0, 0], [0.1, 0, 0, [110, 90]], [0.2, 0, 1, [94, 108]], [0.3, 16, 2], [0.5, -10, 2], [0.7, 8, 2], [0.85, -4, 1.5], [1.0, 7, 1]], 0.02);
+  } else if (clip === "fly") {
+    feetKeys(b, DANGLE.slice(0, 5), 0.03);
+  } else if (clip === "spin") {
+    feetKeys(b, DANGLE, 0.03);
+  } else if (clip === "land") {
+    feetKeys(b, [[0, 7, 1], [0.2, -5, 2.5], [0.4, -8, 3, [100, 106]], [0.62, 0, 2, [100, 103]], [0.7, 0, 0, [114, 88]], [0.8, 0, 0, [96, 104]], [0.92, 0, 0, [102, 98]], [1.0, 0, 0], [1.1, 0, 0]], 0);
+  } else if (clip === "hop") {
+    feetKeys(b, [[0, 0, 0], [0.08, 0, 0, [108, 92]], [0.2, 14, 2, [96, 106]], [0.32, 0, 0], [0.37, 0, 0, [112, 89]], [0.44, 0, 0], [0.47, 0, 0, [106, 94]],
+      [0.58, 10, 1.5, [97, 104]], [0.7, 0, 0], [0.74, 0, 0, [110, 90]], [0.84, 0, 0], [1.2, 0, 0]], 0.02);
+  }
+}
 function rigY(b, arr) { var r = [], i; for (i = 0; i < arr.length; i++) r.push([arr[i][0], [CX, GY + arr[i][1]]]); keys(b.rig, "ADBE Position", r, 65); }
 function flap(b, left, dur0) { // left: [[t, rot]] for the left wing; the right wing mirrors it two frames later
   var r = [], i; keys(b.wingL, "ADBE Rotate Z", left, 60);
@@ -241,6 +294,7 @@ function blinks(b, times, dur) {
   for (i = 0; i < b.eyePieces.length; i++) keys(b.eyePieces[i], "ADBE Scale", arr, 50);
 }
 function tuckFeet(b, tuck0, tuck1, back0, back1) { // tuck from tuck0..tuck1, optionally untuck back0..back1
+  if (IMG && IMG.keepFeet) return; // parts whose legs are drawn into the body keep their feet down
   var f = [[b.footL, 208], [b.footR, 272]], i;
   for (i = 0; i < 2; i++) {
     var pos = [[0, [f[i][1], 380]]], sc = [[0, [100, 100]]];
@@ -259,6 +313,7 @@ expr(I.tuftL.l, "ADBE Rotate Z", "4*Math.sin(" + PI2 + "+1)"); expr(I.tuftR.l, "
 expr(I.wingL.l, "ADBE Rotate Z", "2*Math.sin(" + PI2 + "+0.2)"); expr(I.wingR.l, "ADBE Rotate Z", "-2*Math.sin(" + PI2 + "+0.5)");
 blinks(I, [1.0, 4.4, 4.67], 6);
 lookOff(I, [[0, 0, 0], [1.4, 0, 0], [1.7, 6, -2], [2.6, 6, -2], [2.9, -6, 0], [3.8, -6, 0], [4.1, 0, 0], [6, 0, 0]]);
+feetAnim(I, "idle");
 
 // ================================ TAKEOFF (1 s) =================================================
 newComp("Labi Takeoff", 1.0); DUR = 1.0;
@@ -272,6 +327,7 @@ keys(K.shadow, "ADBE Opacity", [[0, 100], [0.2, 100], [1.0, 45]], 60);
 expr(K.tuftL.l, "ADBE Rotate Z", "w=Math.min(1,Math.max(0,(time-0.2)/0.4)); w*(-6+5*Math.sin(2*Math.PI*time/0.4))");
 expr(K.tuftR.l, "ADBE Rotate Z", "w=Math.min(1,Math.max(0,(time-0.2)/0.4)); -w*(-6+5*Math.sin(2*Math.PI*time/0.4))");
 lookOff(K, [[0, 0, 0], [0.2, 0, 0], [0.4, 0, -4], [1.0, 0, -4]]);
+feetAnim(K, "takeoff");
 
 // ================================ FLY (0.8 s loop) ===============================================
 newComp("Labi Fly", 0.8); DUR = 0.8;
@@ -279,11 +335,12 @@ var F = buildBird();
 flap(F, [[0, UP], [0.2, DN], [0.4, UP], [0.6, DN], [0.8, UP]]);
 rigY(F, [[0, -58], [0.2, -66], [0.4, -58], [0.6, -66], [0.8, -58]]);
 keys(F.rig, "ADBE Scale", [[0, [100, 100]], [0.2, [97, 104]], [0.4, [100, 100]], [0.6, [97, 104]], [0.8, [100, 100]]], 60);
-(function () { var f = [[F.footL, 208], [F.footR, 272]], i; for (i = 0; i < 2; i++) { T(f[i][0], "ADBE Position").setValue([f[i][1], 366]); setScale(f[i][0], [88, 72]); } })();
+(function () { if (IMG && IMG.keepFeet) return; var f = [[F.footL, 208], [F.footR, 272]], i; for (i = 0; i < 2; i++) { T(f[i][0], "ADBE Position").setValue([f[i][1], 366]); setScale(f[i][0], [88, 72]); } })();
 T(F.shadow.l, "ADBE Scale").setValue([55, 8]); T(F.shadow.l, "ADBE Opacity").setValue(45);
 expr(F.shadow.l, "ADBE Scale", "s=Math.sin(2*Math.PI*time/0.4); [55-4*s, 8-0.4*s]");
 expr(F.tuftL.l, "ADBE Rotate Z", "-6+5*Math.sin(2*Math.PI*time/0.4)"); expr(F.tuftR.l, "ADBE Rotate Z", "6-5*Math.sin(2*Math.PI*time/0.4)");
 lookOff(F, [[0, 0, -4], [0.8, 0, -4]]);
+feetAnim(F, "fly");
 
 // ================================ LAND (1.1 s) ====================================================
 newComp("Labi Land", 1.1); DUR = 1.1;
@@ -298,6 +355,7 @@ expr(N.tuftL.l, "ADBE Rotate Z", "w=1-Math.min(1,Math.max(0,(time-0.6)/0.3)); w*
 expr(N.tuftR.l, "ADBE Rotate Z", "w=1-Math.min(1,Math.max(0,(time-0.6)/0.3)); -w*(-6+5*Math.sin(2*Math.PI*time/0.4))");
 lookOff(N, [[0, 0, -4], [0.6, 0, -4], [0.8, 0, 0], [1.1, 0, 0]]);
 blinks(N, [0.92], 1.1);
+feetAnim(N, "land");
 
 
 // ================================ HOP (ground treat: two happy hops, 1.2 s) ============================
@@ -313,6 +371,7 @@ expr(Hp.tuftL.l, "ADBE Rotate Z", "(time>0.12&&time<0.78)?-5*Math.sin(time*28):0
 expr(Hp.tuftR.l, "ADBE Rotate Z", "(time>0.12&&time<0.78)?5*Math.sin(time*28+1):0");
 blinks(Hp, [0.86], 1.2);
 lookOff(Hp, [[0, 0, 0], [0.1, 0, -3], [0.72, 0, -3], [0.9, 0, 0], [1.2, 0, 0]]);
+feetAnim(Hp, "hop");
 
 // ================================ SPIN (air treat: barrel roll with sparkle trail, 1.2 s) ================
 newComp("Labi Spin", 1.2); DUR = 1.2;
@@ -320,11 +379,12 @@ var Sp = buildBird();
 flap(Sp, [[0, UP], [0.2, DN], [0.4, UP], [0.6, DN], [0.8, UP], [1.0, DN], [1.2, UP]]);
 rigY(Sp, [[0, -58], [0.2, -66], [0.4, -58], [0.6, -66], [0.8, -58], [1.0, -66], [1.2, -58]]);
 keys(Sp.rig, "ADBE Scale", [[0, [100, 100]], [0.2, [97, 104]], [0.4, [100, 100]], [0.6, [97, 104]], [0.8, [100, 100]], [1.0, [97, 104]], [1.2, [100, 100]]], 60);
-(function () { var f = [[Sp.footL, 208], [Sp.footR, 272]], i; for (i = 0; i < 2; i++) { T(f[i][0], "ADBE Position").setValue([f[i][1], 366]); setScale(f[i][0], [88, 72]); } })();
+(function () { if (IMG && IMG.keepFeet) return; var f = [[Sp.footL, 208], [Sp.footR, 272]], i; for (i = 0; i < 2; i++) { T(f[i][0], "ADBE Position").setValue([f[i][1], 366]); setScale(f[i][0], [88, 72]); } })();
 T(Sp.shadow.l, "ADBE Opacity").setValue(45);
 expr(Sp.shadow.l, "ADBE Scale", "s=Math.sin(2*Math.PI*time/0.4); [55-4*s, 8-0.4*s]");
 expr(Sp.tuftL.l, "ADBE Rotate Z", "-6+5*Math.sin(2*Math.PI*time/0.4)"); expr(Sp.tuftR.l, "ADBE Rotate Z", "6-5*Math.sin(2*Math.PI*time/0.4)");
 lookOff(Sp, [[0, 0, -4], [0.3, 0, -4], [0.5, 4, -6], [0.9, 4, -6], [1.1, 0, -4], [1.2, 0, -4]]);
+feetAnim(Sp, "spin");
 var tilt = comp.layers.addNull(); tilt.name = "Spin Tilt"; pivot(tilt, [CX, 200]);
 Sp.rig.parent = tilt;
 keys(tilt, "ADBE Rotate Z", [[0, 0], [0.12, -14], [0.82, 360], [0.95, 374], [1.08, 360], [1.2, 360]], 60);

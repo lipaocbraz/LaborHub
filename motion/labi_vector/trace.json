@@ -1,0 +1,5 @@
+[
+ {"command": "select.all", "params": {}},
+ {"command": "imageTrace.makeAndExpand", "params": {"params": {"mode": "color", "palette": "limited", "colors": 30, "paths": 80, "corners": 40, "noise": 6, "method": "abutting", "ignoreWhite": false}}},
+ {"command": "artboard.fitToArt", "params": {}}
+]
