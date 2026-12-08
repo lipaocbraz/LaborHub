@@ -1,0 +1,30 @@
+[project]
+name = "laborhub-ingestao"
+version = "0.1.0"
+description = "Ingestao de microdados publicos do mercado de trabalho para o LaborHub"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.2",
+    "openpyxl>=3.1",
+    "py7zr>=0.21",
+    "SQLAlchemy>=2.0",
+    "psycopg[binary]>=3.1",
+    "duckdb>=1.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+laborhub-ingestao = "laborhub_ingestao.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["laborhub_ingestao*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
