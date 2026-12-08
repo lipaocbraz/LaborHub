@@ -87,9 +87,25 @@
   flex: 1;
 }
 
-.global-map__regions button:hover,
+/* Hover precisa ser diferente do selecionado: senão, ao clicar de novo para
+   desmarcar, o botão continua parecendo ativo enquanto o mouse está em cima. */
+.global-map__regions button:hover {
+  background: #e9e5fa;
+}
+
 .global-map__regions button.is-active {
   background: #ddd6f7;
+  box-shadow: inset 0 0 0 1.5px #6d5fd6;
+}
+
+/* Contorno de foco só para quem navega pelo teclado, não após clique. */
+.global-map__regions button:focus {
+  outline: none;
+}
+
+.global-map__regions button:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
 }
 
 /* ---------- Ícones em caixa ---------- */

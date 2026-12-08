@@ -82,6 +82,7 @@ export default function Global() {
                 <li key={r.id}>
                   <button
                     className={regiao === r.id ? 'is-active' : ''}
+                    aria-pressed={regiao === r.id}
                     onClick={() => setRegiao(regiao === r.id ? null : r.id)}
                   >
                     <Globe size={18} /> <span>{r.nome}</span> <ChevronRight size={18} />
