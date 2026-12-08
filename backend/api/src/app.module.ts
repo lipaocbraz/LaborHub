@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { BancoModule } from './banco/banco.module';
 import { OcupacoesModule } from './ocupacoes/ocupacoes.module';
+import { CompararModule } from './comparar/comparar.module';
 import { RegioesModule } from './regioes/regioes.module';
 import { SaudeController } from './saude/saude.controller';
 
@@ -12,6 +13,7 @@ import { SaudeController } from './saude/saude.controller';
     BancoModule,
     OcupacoesModule,
     RegioesModule,
+    CompararModule,
   ],
   controllers: [SaudeController],
 })
