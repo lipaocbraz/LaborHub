@@ -170,3 +170,59 @@ def registrar(conn, fonte: str, competencia: str, **campos) -> None:
             f"ON CONFLICT (fonte, competencia) DO UPDATE SET {atualiza}",
             valores,
         )
+
+
+def carregar_faixas(conn, df, municipios) -> int:
+    """fato_faixa_nivel, as faixas Junior/Pleno/Senior vindas da RAIS.
+
+    Traduz cod_caged (6 digitos) para cod_ibge (7), como em carregar_mercado.
+    """
+    if df.empty:
+        return 0
+
+    antes = len(df)
+    d = df.merge(municipios[["cod_caged", "cod_ibge"]], on="cod_caged", how="inner")
+    if antes - len(d):
+        log.warning("%d faixas descartadas: municipio fora do dim_municipio",
+                    antes - len(d))
+
+    with conn.cursor() as cur:
+        cur.execute("SELECT cod_cbo FROM dim_ocupacao")
+        conhecidas = {r[0] for r in cur.fetchall()}
+
+    antes = len(d)
+    d = d[d.cod_cbo.isin(conhecidas)]
+    if antes - len(d):
+        log.warning("%d faixas descartadas: CBO fora do dim_ocupacao",
+                    antes - len(d))
+
+    cols = ["ano", "cod_ibge", "cod_cbo", "nivel", "salario_min",
+            "salario_mediano", "salario_max", "amostra"]
+    with conn.cursor() as cur:
+        n = _upsert(cur, d[cols], "fato_faixa_nivel",
+                    ["ano", "cod_ibge", "cod_cbo", "nivel"])
+    log.info("fato_faixa_nivel: %d linhas", n)
+    return n
+
+
+def carregar_apelidos(conn, df) -> int:
+    """ocupacao_apelido. Ver dicionarios.apelidos e sql/003.
+
+    Grava tambem a coluna normalizada sem acento, para a API buscar sem
+    depender da extensao unaccent do Postgres.
+    """
+    import unicodedata
+
+    def sem_acento(s: str) -> str:
+        return "".join(
+            c for c in unicodedata.normalize("NFKD", str(s))
+            if not unicodedata.combining(c)
+        ).lower().strip()
+
+    d = df[["apelido", "cod_cbo", "exato"]].copy()
+    d["apelido_busca"] = d["apelido"].map(sem_acento)
+
+    with conn.cursor() as cur:
+        n = _upsert(cur, d, "ocupacao_apelido", ["apelido", "cod_cbo"])
+    log.info("ocupacao_apelido: %d linhas", n)
+    return n

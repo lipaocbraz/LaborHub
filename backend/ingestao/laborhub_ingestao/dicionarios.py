@@ -112,3 +112,66 @@ def municipios(destino=None) -> pd.DataFrame:
     df["nome"] = partes[1].str.strip() if partes.shape[1] > 1 else df["descricao"]
 
     return df[["cod_caged", "nome", "uf"]]
+
+
+# ---------------------------------------------------------------------------
+# Apelidos: o nome que a pessoa usa -> o codigo que o governo usa
+# ---------------------------------------------------------------------------
+# A CBO tem nome proprio para cada ocupacao, e muitos nao sao o nome que as
+# pessoas usam. Quem procura "desenvolvedor front-end" nao encontra nada:
+# o governo chama de "Programador de Internet".
+#
+# A tabela esta em dicionarios/apelidos.csv e marca cada linha como:
+#
+#   exato=sim  -> e a mesma profissao, so com outro nome
+#                 ("Dev" = "Analista de Desenvolvimento de Sistemas")
+#   exato=nao  -> e o mais proximo que existe, mas NAO e a mesma coisa
+#                 ("Cientista de Dados" -> "Administrador de Banco de Dados")
+#
+# A distincao importa para a tela: um aproximado tem de avisar o usuario, ou
+# o produto mente. "Cientista de Dados" nao e DBA, e o salario de um nao
+# responde pelo outro.
+#
+# ISSO TAMBEM E CONTEUDO DE PRODUTO. O feedback da validacao pediu uma tela de
+# "profissoes em transformacao"; dizer "o governo ainda chama isso de
+# Programador de Internet" e exatamente o tipo de coisa que ninguem conta.
+#
+# Nota: a CBO FOI atualizada e tem ocupacoes recentes. Existem
+# "Analista de Midias Sociais" (253405), "Influenciador Digital" (253410) e
+# "Oficial de Protecao de Dados Pessoais (DPO)" (142135).
+# O que de fato nao existe: UX, UI, DevOps, SRE, Cientista de Dados.
+
+
+def apelidos(destino=None):
+    """Tabela de apelido -> codigo CBO, validada contra dim_ocupacao.
+
+    Levanta erro se algum codigo nao existir ou estiver desativado: a tabela e
+    escrita a mao e um codigo errado passa despercebido com facilidade.
+    """
+    destino = destino or config.DICIONARIOS
+    df = pd.read_csv(destino / "apelidos.csv")
+    df["exato"] = df["exato"].str.strip().eq("sim")
+
+    oficiais = ocupacoes(destino)
+    j = df.merge(oficiais[["cod_cbo", "nome", "desativada"]], on="cod_cbo",
+                 how="left")
+
+    faltando = j[j["nome"].isna()]
+    if len(faltando):
+        raise ValueError(
+            "apelidos.csv aponta para CBO que nao existe: "
+            + ", ".join(f"{r.apelido} -> {r.cod_cbo}"
+                        for r in faltando.itertuples())
+        )
+
+    desativados = j[j["desativada"].fillna(False)]
+    if len(desativados):
+        raise ValueError(
+            "apelidos.csv aponta para CBO desativado: "
+            + ", ".join(f"{r.apelido} -> {r.cod_cbo}"
+                        for r in desativados.itertuples())
+        )
+
+    return j[["apelido", "cod_cbo", "nome", "exato"]].rename(
+        columns={"nome": "nome_oficial"}
+    )

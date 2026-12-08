@@ -11,7 +11,7 @@ import logging
 import sys
 
 from . import carregar, config, dicionarios, transformar
-from .fontes import caged, ibge
+from .fontes import caged, ibge, rais
 
 log = logging.getLogger("laborhub")
 
@@ -42,6 +42,9 @@ def cmd_dicionarios(args) -> int:
             carregar.carregar_setores(conn, tabelas["secao_cnae"],
                                       dicionarios.SETOR_PRODUTO)
             conn.commit()
+            # depois de dim_ocupacao: a FK exige o CBO ja existir
+            carregar.carregar_apelidos(conn, dicionarios.apelidos())
+            conn.commit()
     return 0
 
 
@@ -56,7 +59,7 @@ def cmd_caged(args) -> int:
         try:
             arquivos = caged.baixar_competencia(comp)
             arquivos = {t: caged.descompactar(p) for t, p in arquivos.items()}
-            agg = transformar.processar_competencia(arquivos)
+            agg = transformar.processar_competencia(arquivos, competencia=comp)
         except Exception as e:                      # noqa: BLE001
             log.error("%s falhou: %s", comp, e)
             falhas += 1
@@ -98,6 +101,50 @@ def cmd_caged(args) -> int:
     return 1 if falhas else 0
 
 
+def cmd_rais(args) -> int:
+    """Baixa a RAIS de uma regiao e calcula as faixas Junior/Pleno/Senior.
+
+    Esse recorte nao existe pronto em fonte nenhuma: e derivado do campo
+    "Tempo Emprego". Os cortes entre niveis sao convencao nossa e estao em
+    fontes.rais.NIVEIS.
+    """
+    arquivo = rais.baixar(args.regiao, args.ano)
+    comt = rais.descompactar(arquivo)
+    df = rais.faixas_por_nivel(comt, ano=args.ano,
+                               amostra_minima=args.amostra_minima)
+
+    if args.municipio:
+        cod = transformar.ibge_para_caged(args.municipio)
+        ocu = dicionarios.ocupacoes()
+        r = df[df.cod_caged == cod].merge(ocu, on="cod_cbo", how="left")
+        r["desativada"] = r.desativada.fillna(False).astype(bool)
+        r = r[~r.desativada]
+        ordem = {n: i for i, (n, _, _) in enumerate(rais.NIVEIS)}
+        r = r.assign(_o=r.nivel.map(ordem)).sort_values(["amostra", "_o"],
+                                                        ascending=[False, True])
+        print(f"\n{r.cod_cbo.nunique()} ocupacoes com faixa por nivel:\n")
+        print(r.head(args.top)[["nome", "nivel", "salario_min",
+                                "salario_mediano", "salario_max", "amostra"]]
+              .to_string(index=False))
+
+    if args.carregar:
+        with carregar.conectar() as conn:
+            carregar.registrar(conn, "rais", str(args.ano),
+                               arquivos=args.regiao)
+            conn.commit()
+            n = carregar.carregar_faixas(conn, df, ibge.municipios())
+            carregar.registrar(conn, "rais", str(args.ano),
+                               linhas_gravadas=n, concluido_em=_agora())
+            conn.commit()
+
+    if args.saida:
+        args.saida.parent.mkdir(parents=True, exist_ok=True)
+        df.to_csv(args.saida, index=False)
+        log.info("gravado em %s", args.saida)
+
+    return 0
+
+
 def _agora():
     from datetime import datetime, timezone
     return datetime.now(timezone.utc)
@@ -126,6 +173,17 @@ def main(argv=None) -> int:
                    help="grava em fato_mercado_mensal")
     c.add_argument("--saida", type=Path, help="grava um CSV por competencia")
     c.set_defaults(func=cmd_caged)
+
+    rs = sub.add_parser("rais", help="faixas Junior/Pleno/Senior a partir da RAIS")
+    rs.add_argument("--regiao", default="nordeste",
+                    choices=sorted(rais.ARQUIVOS))
+    rs.add_argument("--ano", type=int, default=2025)
+    rs.add_argument("--amostra-minima", type=int, default=10)
+    rs.add_argument("--municipio", type=int, metavar="COD_IBGE")
+    rs.add_argument("--top", type=int, default=15)
+    rs.add_argument("--carregar", action="store_true")
+    rs.add_argument("--saida", type=Path)
+    rs.set_defaults(func=cmd_rais)
 
     args = p.parse_args(argv)
     logging.basicConfig(
