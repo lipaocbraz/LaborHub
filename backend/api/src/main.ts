@@ -51,4 +51,9 @@ async function bootstrap() {
   log.log(`API em http://localhost:${porta}/api`);
   log.log(`Documentacao em http://localhost:${porta}/docs`);
 }
-bootstrap();
+// Sem o catch, uma falha ao subir (ex.: porta ocupada) vira promise rejeitada
+// sem tratamento e o processo morre sem mensagem clara.
+bootstrap().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
