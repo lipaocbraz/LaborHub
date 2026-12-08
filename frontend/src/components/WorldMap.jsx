@@ -83,14 +83,45 @@ export function regiaoDoPais(f) {
 
 const projection = createProjection()
 const path = geoPath(projection)
+
+const ehAmerica = (r) => r === 'america-norte' || r === 'america-sul'
+
+// Territórios do outro lado do oceano (ex.: Guiana Francesa, que vem junto
+// com a França) acenderiam com a Europa. Por isso separamos os pedaços e
+// reclassificamos SÓ o pedaço que está nas Américas sendo de um país de fora
+// delas. Reclassificar todo pedaço piora outros casos (Creta iria para a
+// África, a ponta da Rússia depois da linha de data para a América do Norte).
+function regiaoDoPedaco(parte, regiaoPais) {
+  const [lon] = geoCentroid(parte)
+  const r = regiaoDoPais(parte)
+  return ehAmerica(r) && !ehAmerica(regiaoPais) && lon > -170 ? r : regiaoPais
+}
+
 const paises = feature(countriesTopo, countriesTopo.objects.countries).features
   .filter((f) => f.properties.name !== 'Antarctica')
-  .map((f) => ({
-    id: f.id ?? f.properties.name,
-    nome: f.properties.name,
-    regiao: regiaoDoPais(f),
-    d: path(f),
-  }))
+  .flatMap((f) => {
+    const id = f.id ?? f.properties.name
+    const nome = f.properties.name
+    const regiaoPais = regiaoDoPais(f)
+    const partes =
+      f.geometry.type === 'MultiPolygon'
+        ? f.geometry.coordinates.map((coordinates) => ({
+            type: 'Feature',
+            properties: f.properties,
+            geometry: { type: 'Polygon', coordinates },
+          }))
+        : [f]
+    return partes.map((parte, i) => {
+      const regiao = regiaoDoPedaco(parte, regiaoPais)
+      return {
+        id: `${id}-${i}`,
+        nome,
+        regiao,
+        destaque: PAISES_DESTAQUE.has(nome) && regiao === regiaoPais,
+        d: path(parte),
+      }
+    })
+  })
 
 export function ChoroplethWorldMap({ regiao = null, className = '' }) {
   const items = useMemo(
@@ -98,8 +129,8 @@ export function ChoroplethWorldMap({ regiao = null, className = '' }) {
       paises.map((p) => {
         let fill = '#ddd6f6'
         if (regiao) {
-          if (p.regiao === regiao) fill = PAISES_DESTAQUE.has(p.nome) ? '#6d5fd6' : '#a99ee8'
-        } else if (PAISES_DESTAQUE.has(p.nome)) {
+          if (p.regiao === regiao) fill = p.destaque ? '#6d5fd6' : '#a99ee8'
+        } else if (p.destaque) {
           fill = '#9384e3'
         }
         return { ...p, fill }
