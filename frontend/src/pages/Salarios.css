@@ -311,7 +311,7 @@ select.faixa__select:disabled {
   margin: 0 0 1.25rem;
   font-size: 0.9rem;
   line-height: 1.5;
-  color: var(--muted, #5b6476);
+  color: var(--text-muted);
 }
 
 /* A mediana vira um ponto posicionado dentro da barra, em vez de ficar
@@ -333,7 +333,7 @@ select.faixa__select:disabled {
   min-width: 6.5rem;
   padding-left: 0.75rem;
   font-size: 0.78rem;
-  color: var(--muted, #5b6476);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
@@ -370,5 +370,5 @@ select.faixa__select:disabled {
   margin-top: 0.9rem;
   font-size: 0.76rem;
   line-height: 1.5;
-  color: var(--muted, #5b6476);
+  color: var(--text-muted);
 }

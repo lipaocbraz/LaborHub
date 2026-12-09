@@ -63,7 +63,7 @@ export default function Salarios() {
   )
 
   return (
-    <Layout>
+    <Layout carreiraId={carreiraId}>
       <section className="page-hero container">
         <h1 className="page-title">Salários</h1>
         <p className="page-subtitle">
