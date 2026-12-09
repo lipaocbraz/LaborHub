@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowRight, BarChart3, Info, TrendingUp, TriangleAlert, X } from 'lucide-react'
 import Layout from '../components/Layout'
 import { carreiras, METODOLOGIA_FORMAL, METODOLOGIA_NIVEL } from '../data/mock'
+import { useFaixas } from '../hooks/useFaixas'
 import './Salarios.css'
 
 const NIVEIS = ['Júnior', 'Pleno', 'Sênior']
@@ -43,7 +44,11 @@ export default function Salarios() {
   const [carreiraId, setCarreiraId] = useState(carreiras[0].id)
   const [comparandoCom, setComparandoCom] = useState(null)
 
-  const carreira = useMemo(
+  // As faixas vem da API quando ela responde, e do dado local quando nao.
+  // O hook diz qual das duas, e a tela avisa a pessoa.
+  const { carreira, fonte, carregando } = useFaixas(carreiraId)
+
+  const carreiraLocal = useMemo(
     () => carreiras.find((c) => c.id === carreiraId) ?? carreiras[0],
     [carreiraId],
   )
@@ -311,6 +316,15 @@ export default function Salarios() {
         <p className="salarios__formal">
           <TriangleAlert size={15} aria-hidden="true" />
           {METODOLOGIA_FORMAL}
+        </p>
+
+        {/* De onde veio o numero. Mostrar dado local como se fosse fresco
+            seria o mesmo erro dos numeros inventados: a tela afirmando mais
+            do que sabe. */}
+        <p className={`salarios__origem salarios__origem--${fonte}`} aria-live="polite">
+          {carregando && 'Buscando os dados mais recentes…'}
+          {!carregando && fonte === 'api' && 'Dados ao vivo do banco (RAIS 2025).'}
+          {!carregando && fonte === 'local' && 'A API não respondeu: estes números são a última cópia local, de RAIS 2025.'}
         </p>
 
         <div className="salarios__extra">

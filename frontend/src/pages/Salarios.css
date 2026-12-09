@@ -488,3 +488,23 @@ select.faixa__select:disabled {
   flex: none;
   margin-top: 0.15rem;
 }
+
+/* De onde veio o numero mostrado. Discreto quando esta ao vivo, visivel
+   quando e copia local: a pessoa precisa saber que pode estar velho. */
+.salarios__origem {
+  max-width: 62ch;
+  margin: 0.5rem 0 0;
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+.salarios__origem--api {
+  color: var(--text-muted);
+}
+
+.salarios__origem--local {
+  padding: 0.5rem 0.7rem;
+  border-radius: 7px;
+  background: #fdf0ef;
+  color: #8a3a32;
+}
