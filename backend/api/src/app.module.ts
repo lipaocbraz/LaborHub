@@ -4,6 +4,8 @@ import { BuscaModule } from './busca/busca.module';
 import { BancoModule } from './banco/banco.module';
 import { OcupacoesModule } from './ocupacoes/ocupacoes.module';
 import { SalariosModule } from './salarios/salarios.module';
+import { CompararModule } from './comparar/comparar.module';
+import { RegioesModule } from './regioes/regioes.module';
 import { SaudeController } from './saude/saude.controller';
 
 @Module({
@@ -14,6 +16,8 @@ import { SaudeController } from './saude/saude.controller';
     BuscaModule,
     OcupacoesModule,
     SalariosModule,
+    RegioesModule,
+    CompararModule,
   ],
   controllers: [SaudeController],
 })
