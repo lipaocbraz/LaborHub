@@ -237,6 +237,7 @@
   position: relative;
   padding: 20px 22px 36px;
   background: var(--surface-soft);
+  transition: background-color 0.15s;
 }
 
 .mercado-pais h3 {
@@ -266,38 +267,41 @@
 }
 
 /* Card de pais clicavel: leva a regiao dele no mapa. */
-.mercado-pais {
-  cursor: pointer;
-  transition: background-color 0.15s;
-}
-
 .mercado-pais:hover {
   background: #e9e5fa;
 }
 
+/* O botao nao e posicionado: assim o ::after dele se mede pelo card
+   (position: relative) e cobre o card inteiro. A seta e que vai no canto. */
 .mercado-pais__ver {
-  position: absolute;
-  right: 14px;
-  bottom: 10px;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
   background: transparent;
   color: inherit;
   cursor: pointer;
+}
+
+.mercado-pais__ver svg {
+  position: absolute;
+  right: 20px;
+  bottom: 16px;
+}
+
+.mercado-pais__ver::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
 
 .mercado-pais__ver:focus {
   outline: none;
 }
 
-.mercado-pais__ver:focus-visible {
+.mercado-pais__ver:focus-visible::after {
   outline: 2px solid #6d5fd6;
   outline-offset: 2px;
+  border-radius: var(--radius);
 }
 
 .tendencias {
