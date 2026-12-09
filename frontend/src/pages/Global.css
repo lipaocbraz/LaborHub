@@ -220,6 +220,41 @@
   bottom: 16px;
 }
 
+/* Card de pais clicavel: leva a regiao dele no mapa. */
+.mercado-pais {
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.mercado-pais:hover {
+  background: #e9e5fa;
+}
+
+.mercado-pais__ver {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.mercado-pais__ver:focus {
+  outline: none;
+}
+
+.mercado-pais__ver:focus-visible {
+  outline: 2px solid #6d5fd6;
+  outline-offset: 2px;
+}
+
 .tendencias {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

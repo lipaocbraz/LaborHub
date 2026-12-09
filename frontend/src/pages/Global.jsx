@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   ArrowRight,
   BarChart3,
@@ -31,10 +31,10 @@ const panorama = [
 ]
 
 const mercados = [
-  { flag: '🇺🇸', nome: 'Estados Unidos', texto: 'Alta demanda em tecnologia, saúde e dados.' },
-  { flag: '🇩🇪', nome: 'Alemanha', texto: 'Oportunidades em engenharia, indústria e inovação.' },
-  { flag: '🇨🇦', nome: 'Canadá', texto: 'Crescimento em tecnologia, construção e serviços.' },
-  { flag: '🇦🇺', nome: 'Austrália', texto: 'Mercado forte em saúde, educação e infraestrutura.' },
+  { flag: '🇺🇸', nome: 'Estados Unidos', regiao: 'america-norte', texto: 'Alta demanda em tecnologia, saúde e dados.' },
+  { flag: '🇩🇪', nome: 'Alemanha', regiao: 'europa', texto: 'Oportunidades em engenharia, indústria e inovação.' },
+  { flag: '🇨🇦', nome: 'Canadá', regiao: 'america-norte', texto: 'Crescimento em tecnologia, construção e serviços.' },
+  { flag: '🇦🇺', nome: 'Austrália', regiao: 'oceania', texto: 'Mercado forte em saúde, educação e infraestrutura.' },
 ]
 
 const tendencias = [
@@ -45,6 +45,13 @@ const tendencias = [
 
 export default function Global() {
   const [regiao, setRegiao] = useState(null)
+  const mapa = useRef(null)
+
+  // Card de pais: acende a regiao dele no mapa e sobe ate o mapa.
+  const verNoMapa = (id) => {
+    setRegiao(id)
+    mapa.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
 
   return (
     <Layout>
@@ -71,7 +78,7 @@ export default function Global() {
           <button className="select"><BarChart3 size={16} /> Nível profissional <ChevronDown size={16} /></button>
         </div>
 
-        <div className="global-map card">
+        <div className="global-map card" ref={mapa}>
           <div className="global-map__map">
             <ChoroplethWorldMap regiao={regiao} />
           </div>
@@ -93,9 +100,10 @@ export default function Global() {
           </div>
         </div>
 
+        {/* Saiu o "Ver analise completa": apontava para #analise, que nao existe,
+            e nao ha analise alem destes tres numeros. */}
         <div className="section-head global__head">
           <h2 className="serif-title">Panorama global</h2>
-          <a href="#analise" className="link-more">Ver análise completa <ArrowRight size={14} /></a>
         </div>
         <div className="panorama">
           {panorama.map(({ Icon, tom, valor, texto, delta }) => (
@@ -118,10 +126,19 @@ export default function Global() {
         <h2 className="serif-title global__head">Principais mercados em destaque</h2>
         <div className="mercados">
           {mercados.map((m) => (
-            <article key={m.nome} className="mercado-pais card">
+            <article key={m.nome} className="mercado-pais card" onClick={() => verNoMapa(m.regiao)}>
               <h3><span className="flag">{m.flag}</span> {m.nome}</h3>
               <p>{m.texto}</p>
-              <ArrowRight size={16} className="mercado-pais__arrow" />
+              {/* Clicar em qualquer parte do card funciona (onClick no article);
+                  a seta e o botao de verdade, para teclado e leitor de tela. */}
+              <button
+                type="button"
+                className="mercado-pais__ver"
+                aria-label={`Ver ${m.nome} no mapa`}
+                onClick={(e) => { e.stopPropagation(); verNoMapa(m.regiao) }}
+              >
+                <ArrowRight size={16} />
+              </button>
             </article>
           ))}
         </div>
@@ -137,7 +154,6 @@ export default function Global() {
               <span className={`icon-box icon-box--${tom}`}><Icon size={20} /></span>
               <h3>{titulo}</h3>
               <p>{texto}</p>
-              <ArrowRight size={16} className="mercado-pais__arrow" />
             </article>
           ))}
         </div>
