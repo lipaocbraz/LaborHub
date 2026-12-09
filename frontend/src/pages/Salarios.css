@@ -372,3 +372,97 @@ select.faixa__select:disabled {
   line-height: 1.5;
   color: var(--text-muted);
 }
+
+/* Comparacao de carreiras, ligada pelo botao "Comparar com outra carreira". */
+
+.comparar {
+  margin-top: 1.5rem;
+  padding: 1.25rem 1.4rem 1.4rem;
+}
+
+.comparar__topo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  align-items: center;
+  margin-bottom: 1.1rem;
+}
+
+.comparar__topo h3 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 1.02rem;
+}
+
+.comparar__tabela {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.comparar__tabela th,
+.comparar__tabela td {
+  padding: 0.7rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.comparar__tabela thead th {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.comparar__tabela tbody th {
+  color: var(--navy);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.comparar__tabela td {
+  color: var(--navy-700);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* A amostra vai embaixo do valor: numero com 36 pessoas e numero com 2.689
+   nao merecem a mesma confianca, e quem le a comparacao precisa ver isso. */
+.comparar__tabela td small {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 400;
+}
+
+.comparar__sobe { color: #1c7a4a; }
+.comparar__desce { color: var(--red); }
+
+.comparar__aviso,
+.comparar__vazio {
+  margin: 1rem 0 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 8px;
+  background: #fff7e6;
+  color: #7a5520;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.comparar__vazio {
+  margin: 0;
+}
+
+@media (max-width: 620px) {
+  .comparar__tabela thead th:nth-child(2),
+  .comparar__tabela thead th:nth-child(3) {
+    font-size: 0.68rem;
+  }
+
+  .comparar__tabela th,
+  .comparar__tabela td {
+    padding: 0.55rem 0.35rem;
+    font-size: 0.85rem;
+  }
+}

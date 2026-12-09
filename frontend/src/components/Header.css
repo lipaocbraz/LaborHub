@@ -1,7 +1,11 @@
 .header {
-  position: relative;
-  z-index: 10;
-  padding: 20px 20px 0;
+  /* Gruda no topo: e a unica navegacao do site, e some ao rolar deixava a
+     pessoa sem como sair da pagina. Depende do overflow: clip da .page;
+     com hidden, o sticky nao vale. */
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding: 20px 20px 12px;
 }
 
 .header__bar {

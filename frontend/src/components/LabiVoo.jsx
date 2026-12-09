@@ -36,6 +36,64 @@ export default function LabiVoo() {
     script.src = '/labi/labi-voo.js'
     script.async = false
     document.body.appendChild(script)
+
+    // Um toque rapido abre a conversa; segurar faz o Labi voar.
+    //
+    // O codigo do Braz decola no pointerdown, entao nao da para saber ainda
+    // se foi toque ou segurada. A saida e segurar o pointerdown por um
+    // instante: se a pessoa soltar antes, foi toque e abre o chat; se
+    // continuar pressionando ou arrastar, repassa o evento para o codigo
+    // dele e o voo acontece normalmente.
+    //
+    // Fica aqui, na fase de captura, em vez de dentro do labi-voo.js, para
+    // o arquivo dele continuar sendo o arquivo dele.
+    const ESPERA = 180
+    const ARRASTOU = 6
+    let relogio = null
+    let inicio = null
+    let repassando = false
+
+    const hit = document.getElementById('labiHit')
+
+    const soltarParaOVoo = () => {
+      if (!inicio) return
+      clearTimeout(relogio)
+      relogio = null
+      repassando = true
+      hit.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, clientX: inicio.x, clientY: inicio.y,
+        pointerId: inicio.pointerId, pointerType: inicio.pointerType,
+      }))
+      repassando = false
+      inicio = null
+    }
+
+    const aoApertar = (e) => {
+      if (repassando) return
+      e.stopImmediatePropagation()
+      e.preventDefault()
+      inicio = { x: e.clientX, y: e.clientY, pointerId: e.pointerId, pointerType: e.pointerType, t: Date.now() }
+      relogio = setTimeout(soltarParaOVoo, ESPERA)
+    }
+
+    const aoMover = (e) => {
+      if (!inicio) return
+      if (Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) > ARRASTOU) soltarParaOVoo()
+    }
+
+    const aoSoltar = () => {
+      if (!inicio) return
+      clearTimeout(relogio)
+      relogio = null
+      const rapido = Date.now() - inicio.t < ESPERA
+      inicio = null
+      if (rapido) window.dispatchEvent(new CustomEvent('labi:abrir'))
+    }
+
+    hit.addEventListener('pointerdown', aoApertar, true)
+    document.addEventListener('pointermove', aoMover, true)
+    document.addEventListener('pointerup', aoSoltar, true)
+    document.addEventListener('pointercancel', aoSoltar, true)
     return undefined
   }, [])
 

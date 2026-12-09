@@ -5,12 +5,17 @@ import CompanyLogo from '../components/CompanyLogo'
 import { propostas } from '../data/mock'
 import './Propostas.css'
 
-const tipos = ['Estágio', 'Júnior', 'Pleno']
-const modalidades = [
-  { id: 'Remoto', label: 'Remoto (20)' },
-  { id: 'Híbrido', label: 'Híbrido (16)' },
-  { id: 'Presencial', label: 'Presencial (13)' },
-]
+// Tudo que aparece nos filtros sai do proprio dado. Antes as modalidades
+// vinham escritas na mao, com as contagens "Remoto (20)", "Hibrido (16)" e
+// "Presencial (13)": 49 propostas, quando existem 3. A tela se desmentia
+// sozinha, do mesmo jeito que "120 empresas" na tela de Empresas.
+const tipos = [...new Set(propostas.map((p) => p.nivel))]
+
+const modalidades = ['Remoto', 'Híbrido', 'Presencial']
+  .map((id) => ({ id, quantas: propostas.filter((p) => p.local.startsWith(id)).length }))
+  .filter((m) => m.quantas > 0)
+
+const areas = [...new Set(propostas.map((p) => p.area))].sort()
 
 function toggle(list, value) {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
@@ -19,19 +24,24 @@ function toggle(list, value) {
 export default function Propostas() {
   const [tipoSel, setTipoSel] = useState([])
   const [modSel, setModSel] = useState([])
-  const [area, setArea] = useState('Design')
-  const [aplicado, setAplicado] = useState({ tipos: [], mods: [] })
+  const [area, setArea] = useState('')
   const [salvas, setSalvas] = useState([])
 
+  // Filtra na hora. Antes so valia depois de clicar "Aplicar filtros": quem
+  // marcava uma caixa via a lista continuar igual e concluia que a tela
+  // estava quebrada. Com 3 propostas nao ha o que adiar.
   const lista = useMemo(
     () =>
       propostas.filter(
         (p) =>
-          (aplicado.tipos.length === 0 || aplicado.tipos.includes(p.nivel)) &&
-          (aplicado.mods.length === 0 || aplicado.mods.some((m) => p.local.startsWith(m))),
+          (tipoSel.length === 0 || tipoSel.includes(p.nivel))
+          && (modSel.length === 0 || modSel.some((m) => p.local.startsWith(m)))
+          && (!area || p.area === area),
       ),
-    [aplicado],
+    [tipoSel, modSel, area],
   )
+
+  const filtrando = tipoSel.length > 0 || modSel.length > 0 || !!area
 
   return (
     <Layout>
@@ -63,7 +73,7 @@ export default function Propostas() {
             {modalidades.map((m) => (
               <label key={m.id} className="check">
                 <input type="checkbox" checked={modSel.includes(m.id)} onChange={() => setModSel(toggle(modSel, m.id))} />
-                {m.label}
+                {m.id} ({m.quantas})
               </label>
             ))}
           </fieldset>
@@ -71,20 +81,32 @@ export default function Propostas() {
           <fieldset className="filtros__area">
             <legend>Área</legend>
             <select value={area} onChange={(e) => setArea(e.target.value)}>
-              <option>Design</option>
-              <option>Tecnologia</option>
-              <option>Saúde</option>
-              <option>Energia</option>
+              <option value="">Todas as áreas</option>
+              {areas.map((a) => (
+                <option key={a} value={a}>{a}</option>
+              ))}
             </select>
           </fieldset>
 
-          <button className="btn btn--primary filtros__apply" onClick={() => setAplicado({ tipos: tipoSel, mods: modSel })}>
-            Aplicar filtros
+          <button
+            type="button"
+            className="btn btn--outline filtros__apply"
+            disabled={!filtrando}
+            onClick={() => { setTipoSel([]); setModSel([]); setArea('') }}
+          >
+            Limpar filtros
           </button>
         </aside>
 
-        <ul className="proposta-list">
-          {lista.length === 0 && <li className="proposta-empty">Nenhuma proposta encontrada com esses filtros.</li>}
+        <div className="proposta-col">
+          <p className="proposta-contagem" aria-live="polite">
+            {filtrando
+              ? `${lista.length} de ${propostas.length} propostas`
+              : `${propostas.length} propostas`}
+          </p>
+
+          <ul className="proposta-list">
+            {lista.length === 0 && <li className="proposta-empty">Nenhuma proposta encontrada com esses filtros.</li>}
           {lista.map((p) => {
             const salva = salvas.includes(p.id)
             return (
@@ -119,6 +141,7 @@ export default function Propostas() {
             )
           })}
         </ul>
+        </div>
       </section>
     </Layout>
   )

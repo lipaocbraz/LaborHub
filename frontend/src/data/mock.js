@@ -4,6 +4,7 @@ export const propostas = [
   {
     id: 1,
     titulo: 'UX/UI Designer - Estágio',
+    area: 'Design',
     empresa: 'Nômade Tech',
     local: 'Remoto',
     nivel: 'Estágio',
@@ -13,6 +14,7 @@ export const propostas = [
   {
     id: 2,
     titulo: 'Product Designer Júnior',
+    area: 'Design',
     empresa: 'Lume Digital',
     local: 'Híbrido (Recife/ PE)',
     nivel: 'Júnior',
@@ -22,6 +24,7 @@ export const propostas = [
   {
     id: 3,
     titulo: 'Design Gráfico - Estágio',
+    area: 'Design',
     empresa: 'Estúdio Soma',
     local: 'Presencial (Recife/ PE)',
     nivel: 'Estágio',
