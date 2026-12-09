@@ -39,17 +39,21 @@ Três camadas independentes:
            v
   [3] API (NestJS)             expõe com Swagger
            |
-           x  <--- AINDA NÃO LIGADO
-           |
-  [4] FRONT (React + Vite)     lê mock.js local
+           |  <--- Salários já consome; as outras telas não
+           v
+  [4] FRONT (React + Vite)     API, com queda para mock.js
 ```
 
-**Atenção ao `x`:** o front ainda **não** consome a API. Ele lê um arquivo
-local (`frontend/src/data/mock.js`), e os números de lá foram extraídos do
-banco e transferidos à mão. Ligar os dois é trabalho das Frentes B e C.
+**A tela de Salários já está ligada.** Ela busca em `/api/salarios/faixas`
+e, se a API não responder, usa a cópia local de `frontend/src/data/mock.js`
+— avisando na tela qual das duas está mostrando, para nunca passar número
+velho como fresco.
 
-Se alguém perguntar se está conectado, a resposta é não. Não dizemos que
-está.
+O cliente fica em `frontend/src/api/mercado.js` e nunca lança: devolve
+`{ ok, dado, erro }`. O hook `useFaixas` faz a escolha.
+
+**As outras telas ainda leem só o mock.** Ligar cada uma é trabalho das
+frentes que as tocam.
 
 ---
 

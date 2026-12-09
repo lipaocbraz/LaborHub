@@ -71,9 +71,9 @@ A divisão das frentes entre a equipe está na
 
 ## Duas coisas importantes
 
-**O front ainda não está ligado no banco.** Ele lê
-`frontend/src/data/mock.js`, e os números de lá foram extraídos do banco e
-transferidos à mão. Ligar os dois é trabalho em andamento.
+**A tela de Salários já consome a API** (`/api/salarios/faixas`), e cai na
+cópia local se a API não responder — dizendo na tela qual das duas está
+mostrando. As outras telas ainda leem só `frontend/src/data/mock.js`.
 
 **CAGED e RAIS são bases não-identificadas.** Nenhuma das 28 e 62 colunas
 traz nome ou CNPJ de empregador, então não dá para listar empresas reais nem
