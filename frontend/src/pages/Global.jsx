@@ -192,16 +192,18 @@ export default function Global() {
             <p className="global__vazio">Nenhum mercado em destaque com esses filtros.</p>
           )}
           {mercadosVisiveis.map((m) => (
-            <article key={m.nome} className="mercado-pais card" onClick={() => verNoMapa(m.regiao)}>
+            <article key={m.nome} className="mercado-pais card">
               <h3><span className="flag">{m.flag}</span> {m.nome}</h3>
               <p>{m.texto}</p>
-              {/* Clicar em qualquer parte do card funciona (onClick no article);
-                  a seta e o botao de verdade, para teclado e leitor de tela. */}
+              {/* Um botao so, sem clique no <article> (o Sonar marca clique de
+                  mouse sem equivalente de teclado). O ::after do botao se
+                  estica sobre o card inteiro, entao clicar em qualquer parte
+                  do card continua funcionando, e o teclado usa o mesmo botao. */}
               <button
                 type="button"
                 className="mercado-pais__ver"
                 aria-label={`Ver ${m.nome} no mapa`}
-                onClick={(e) => { e.stopPropagation(); verNoMapa(m.regiao) }}
+                onClick={() => verNoMapa(m.regiao)}
               >
                 <ArrowRight size={16} />
               </button>
