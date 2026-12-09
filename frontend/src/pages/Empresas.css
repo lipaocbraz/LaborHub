@@ -251,3 +251,114 @@
     gap: 4px;
   }
 }
+
+/* Acrescentado ao fazer os botoes funcionarem de verdade. */
+
+/* Os filtros viraram <select> nativos. De proposito: funcionam com teclado e
+   leitor de tela sem codigo nenhum, e um popover proprio precisaria de foco,
+   Escape e clique-fora so para empatar. */
+.empresas__pill-wrap {
+  display: inline-flex;
+}
+
+select.empresas__pill,
+select.empresas__ordem {
+  appearance: none;
+  padding-right: 2.1rem;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23232a72' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  cursor: pointer;
+}
+
+/* O chevron do "Ordenar por" ja vem no proprio select. */
+.empresas__sort > svg {
+  display: none;
+}
+
+.empresas__limpar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.8rem;
+  border: 1px dashed var(--lilac);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.empresas__limpar:hover,
+.empresas__limpar:focus-visible {
+  border-style: solid;
+  color: var(--navy);
+}
+
+/* O detalhe abre dentro da propria linha. A linha e um grid, entao ele ocupa
+   a largura toda numa faixa nova em vez de espremer as colunas. */
+.empresa-row {
+  position: relative;
+}
+
+.empresa-row__detalhe {
+  grid-column: 1 / -1;
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.empresa-row__detalhe > p {
+  margin: 0 0 0.9rem;
+  color: var(--navy-700);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.empresa-row__detalhe dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.6rem;
+  margin: 0;
+}
+
+.empresa-row__detalhe dt {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.empresa-row__detalhe dd {
+  margin: 0.15rem 0 0;
+  color: var(--navy);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+/* O aviso de que a empresa e inventada. Fica discreto, mas fica: o CAGED e a
+   RAIS sao nao-identificados e nao trazem empregador nenhum. */
+.empresa-row__aviso {
+  margin: 1rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: #fff7e6;
+  color: #7a5520;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.empresa-empty__limpar {
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
