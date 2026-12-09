@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowRight, BarChart3, Info, TrendingUp, TriangleAlert, X } from 'lucide-react'
 import Layout from '../components/Layout'
-import { carreiras, METODOLOGIA_NIVEL } from '../data/mock'
+import { carreiras, METODOLOGIA_FORMAL, METODOLOGIA_NIVEL } from '../data/mock'
 import './Salarios.css'
 
 const NIVEIS = ['Júnior', 'Pleno', 'Sênior']
@@ -308,6 +308,11 @@ export default function Salarios() {
           reais, nominais, sem correção pela inflação.
         </p>
 
+        <p className="salarios__formal">
+          <TriangleAlert size={15} aria-hidden="true" />
+          {METODOLOGIA_FORMAL}
+        </p>
+
         <div className="salarios__extra">
           <article className="comparativo card">
             <h3>Recife vs. resto do Nordeste (Júnior)</h3>
@@ -364,8 +369,8 @@ export default function Salarios() {
                 empregatício
               </li>
               <li>
-                Em 11% das ocupações não existe faixa: o salário é um valor
-                único, definido por piso de sindicato
+                Em 3,5% das ocupações algum nível não tem faixa: o salário
+                é um valor único, normalmente piso de sindicato
               </li>
             </ul>
           </article>
