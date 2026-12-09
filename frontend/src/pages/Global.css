@@ -39,6 +39,51 @@
   font-weight: 600;
 }
 
+/* O select vai dentro do "pill" com o icone; o chevron e o mesmo de Empresas. */
+.global__filtro select {
+  appearance: none;
+  border: 0;
+  background: transparent url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23232a72' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right center;
+  padding-right: 22px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.global__filtro:focus-within {
+  outline: 2px solid #6d5fd6;
+  outline-offset: 2px;
+}
+
+.global__filtro.is-disabled {
+  opacity: 0.55;
+}
+
+.global__filtro.is-disabled select {
+  cursor: not-allowed;
+}
+
+.global__limpar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 16px;
+  padding: 0.4rem 0.8rem;
+  border: 1px dashed var(--lilac);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--navy);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.global__vazio {
+  grid-column: 1 / -1;
+  padding: 24px 0;
+  color: var(--text-muted);
+}
+
 /* ---------- Mapa ---------- */
 .global-map {
   display: grid;
