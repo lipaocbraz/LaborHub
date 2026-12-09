@@ -3,6 +3,9 @@ import { ConfigModule } from '@nestjs/config';
 import { BuscaModule } from './busca/busca.module';
 import { BancoModule } from './banco/banco.module';
 import { OcupacoesModule } from './ocupacoes/ocupacoes.module';
+import { CompararModule } from './comparar/comparar.module';
+import { OportunidadesModule } from './oportunidades/oportunidades.module';
+import { RegioesModule } from './regioes/regioes.module';
 import { SalariosModule } from './salarios/salarios.module';
 import { SaudeController } from './saude/saude.controller';
 
@@ -14,6 +17,9 @@ import { SaudeController } from './saude/saude.controller';
     BuscaModule,
     OcupacoesModule,
     SalariosModule,
+    CompararModule,
+    RegioesModule,
+    OportunidadesModule,
   ],
   controllers: [SaudeController],
 })
