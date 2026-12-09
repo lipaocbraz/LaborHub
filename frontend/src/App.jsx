@@ -7,6 +7,7 @@ import Empresas from './pages/Empresas'
 import Global from './pages/Global'
 import Perfil from './pages/Perfil'
 import Notificacoes from './pages/Notificacoes'
+import LabiVoo from './components/LabiVoo'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -30,6 +31,8 @@ export default function App() {
         <Route path="/notificacoes" element={<Notificacoes />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {/* Fora das rotas: monta uma vez e nao desmonta ao navegar. */}
+      <LabiVoo />
     </>
   )
 }
