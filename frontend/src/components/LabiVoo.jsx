@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 import { LABI_HTML } from './labi-markup'
 import './LabiVoo.css'
 
@@ -18,19 +18,20 @@ import './LabiVoo.css'
 // espera e carrega o script uma vez.
 //
 // O preco de embrulhar em vez de portar: o script e uma IIFE que prende
-// listeners em document e window e roda um requestAnimationFrame para sempre.
-// Como o Labi vive no Layout e o Layout nunca desmonta enquanto a pessoa
-// navega, isso nao vaza na pratica. Se um dia precisar desmontar de verdade,
-// ai sim o script precisa ganhar um retorno de limpeza.
+// listeners em document e window e roda um requestAnimationFrame para sempre,
+// sem jeito de desligar. Por isso ele tem de rodar UMA vez so por aba:
+//   - este componente e montado no App.jsx, fora das rotas, e nao desmonta
+//     ao navegar (antes ficava no Layout, que cada pagina monta de novo, e a
+//     auditoria do Braz mediu 16 copias do script depois de 9 navegacoes);
+//   - e a guarda window.__labiVoo impede um segundo carregamento mesmo se
+//     alguem voltar a montar o componente em outro lugar.
 export default function LabiVoo() {
-  const montado = useRef(false)
-
   useEffect(() => {
-    // StrictMode roda o efeito duas vezes em desenvolvimento. Sem esta
-    // guarda, dois scripts rodariam sobre o mesmo DOM e o Labi ficaria com
-    // dois lacos de animacao brigando pela mesma posicao.
-    if (montado.current) return undefined
-    montado.current = true
+    // Guarda por aba, nao por instancia: um useRef nasce de novo a cada
+    // montagem e nao protegia nada. Tambem cobre o StrictMode, que roda o
+    // efeito duas vezes em desenvolvimento.
+    if (window.__labiVoo) return undefined
+    window.__labiVoo = true
 
     const script = document.createElement('script')
     script.src = '/labi/labi-voo.js'

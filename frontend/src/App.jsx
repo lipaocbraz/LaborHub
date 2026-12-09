@@ -7,12 +7,17 @@ import Empresas from './pages/Empresas'
 import Global from './pages/Global'
 import Perfil from './pages/Perfil'
 import Notificacoes from './pages/Notificacoes'
+import LabiVoo from './components/LabiVoo'
 
 function ScrollToTop() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
+    // Link com ancora para outra pagina (ex.: Global -> /#tendencias): rola
+    // ate a secao em vez de parar no topo. Sem ancora, volta ao topo.
+    const alvo = hash && document.getElementById(hash.slice(1))
+    if (alvo) alvo.scrollIntoView()
+    else window.scrollTo(0, 0)
+  }, [pathname, hash])
   return null
 }
 
@@ -30,6 +35,8 @@ export default function App() {
         <Route path="/notificacoes" element={<Notificacoes />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      {/* Fora das rotas: monta uma vez e nao desmonta ao navegar. */}
+      <LabiVoo />
     </>
   )
 }

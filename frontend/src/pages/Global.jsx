@@ -12,6 +12,7 @@ import {
   Search,
   Users,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { ChoroplethWorldMap } from '../components/WorldMap'
 import './Global.css'
@@ -50,7 +51,7 @@ export default function Global() {
     <Layout>
       <section className="page-hero container global-hero">
         <h1 className="page-title">
-          Mercado de trabalho
+          Mercado de trabalho{' '}
           <br />
           global
         </h1>
@@ -128,7 +129,7 @@ export default function Global() {
 
         <div className="section-head global__head">
           <h2 className="serif-title">Tendências globais</h2>
-          <a href="#tendencias" className="link-more">Ver todas as tendências <ArrowRight size={14} /></a>
+          <Link to="/#tendencias" className="link-more">Ver todas as tendências <ArrowRight size={14} /></Link>
         </div>
         <div className="tendencias">
           {tendencias.map(({ Icon, tom, titulo, texto }) => (

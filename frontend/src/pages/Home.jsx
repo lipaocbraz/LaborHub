@@ -29,7 +29,7 @@ export default function Home() {
     <Layout petals="vivid">
       <section className="home-hero container">
         <h1 className="page-title">
-          Explore o mercado de
+          Explore o mercado de{' '}
           <br />
           trabalho!
         </h1>
