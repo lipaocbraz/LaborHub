@@ -107,8 +107,13 @@ def _upsert(cur, df, tabela, chave, temp=None) -> int:
 
 
 def carregar_municipios(conn, df: pd.DataFrame) -> int:
-    """dim_municipio. Vem da API do IBGE, com os dois codigos."""
-    cols = ["cod_ibge", "cod_caged", "nome", "uf", "regiao"]
+    """dim_municipio. Vem da API do IBGE, com os dois codigos.
+
+    microrregiao e mesorregiao alimentam o GET /regioes da API (issue #18),
+    que sobe de nivel quando a amostra do municipio e pequena.
+    """
+    cols = ["cod_ibge", "cod_caged", "nome", "uf", "regiao",
+            "microrregiao", "mesorregiao"]
     with conn.cursor() as cur:
         n = _upsert(cur, df[cols].dropna(subset=["uf"]), "dim_municipio",
                     ["cod_ibge"])
