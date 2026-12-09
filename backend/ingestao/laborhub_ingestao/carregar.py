@@ -33,14 +33,24 @@ def conectar(url: str | None = None):
 
 
 def _copiar_para_temp(cur, df: pd.DataFrame, tabela_modelo: str, temp: str) -> int:
-    """Cria uma temp com a mesma estrutura da tabela destino e copia o df."""
-    colunas = list(df.columns)
-    lista = ", ".join(f'"{c}"' for c in colunas)
+    """Cria uma temp com a mesma estrutura da tabela destino e copia o df.
 
-    cur.execute(f"DROP TABLE IF EXISTS {temp}")
+    Os identificadores vao por psycopg.sql.Identifier, nao por f-string.
+    Nome de tabela e de coluna nao podem ser parametro ($1) em SQL, entao a
+    unica forma correta de montar e a composicao da propria biblioteca: ela
+    escapa o identificador e fecha a porta para injecao.
+    """
+    from psycopg import sql
+
+    colunas = list(df.columns)
+    lista = sql.SQL(", ").join(sql.Identifier(c) for c in colunas)
+    ident_temp = sql.Identifier(temp)
+
+    cur.execute(sql.SQL("DROP TABLE IF EXISTS {}").format(ident_temp))
     cur.execute(
-        f"CREATE TEMP TABLE {temp} AS "
-        f"SELECT {lista} FROM {tabela_modelo} WITH NO DATA"
+        sql.SQL("CREATE TEMP TABLE {} AS SELECT {} FROM {} WITH NO DATA").format(
+            ident_temp, lista, sql.Identifier(tabela_modelo)
+        )
     )
 
     buf = io.StringIO()
@@ -49,7 +59,9 @@ def _copiar_para_temp(cur, df: pd.DataFrame, tabela_modelo: str, temp: str) -> i
     buf.seek(0)
 
     with cur.copy(
-        f"COPY {temp} ({lista}) FROM STDIN WITH (FORMAT csv, NULL '')"
+        sql.SQL("COPY {} ({}) FROM STDIN WITH (FORMAT csv, NULL '')").format(
+            ident_temp, lista
+        )
     ) as cp:
         cp.write(buf.read())
 
@@ -57,7 +69,13 @@ def _copiar_para_temp(cur, df: pd.DataFrame, tabela_modelo: str, temp: str) -> i
 
 
 def _upsert(cur, df, tabela, chave, temp=None) -> int:
-    """INSERT ... ON CONFLICT DO UPDATE a partir de uma temp."""
+    """INSERT ... ON CONFLICT DO UPDATE a partir de uma temp.
+
+    Como em _copiar_para_temp, os identificadores vao por composicao do
+    psycopg, nunca por f-string.
+    """
+    from psycopg import sql
+
     if df.empty:
         return 0
 
@@ -65,19 +83,26 @@ def _upsert(cur, df, tabela, chave, temp=None) -> int:
     _copiar_para_temp(cur, df, tabela, temp)
 
     colunas = list(df.columns)
-    lista = ", ".join(f'"{c}"' for c in colunas)
-    atualiza = ", ".join(
-        f'"{c}" = EXCLUDED."{c}"' for c in colunas if c not in chave
-    )
-    conflito = ", ".join(f'"{c}"' for c in chave)
+    lista = sql.SQL(", ").join(sql.Identifier(c) for c in colunas)
+    conflito = sql.SQL(", ").join(sql.Identifier(c) for c in chave)
+    atualizaveis = [c for c in colunas if c not in chave]
 
-    sql = f"INSERT INTO {tabela} ({lista}) SELECT {lista} FROM {temp}"
-    sql += (
-        f" ON CONFLICT ({conflito}) DO UPDATE SET {atualiza}"
-        if atualiza
-        else f" ON CONFLICT ({conflito}) DO NOTHING"
+    base = sql.SQL("INSERT INTO {} ({}) SELECT {} FROM {}").format(
+        sql.Identifier(tabela), lista, lista, sql.Identifier(temp)
     )
-    cur.execute(sql)
+
+    if atualizaveis:
+        atribuicoes = sql.SQL(", ").join(
+            sql.SQL("{0} = EXCLUDED.{0}").format(sql.Identifier(c))
+            for c in atualizaveis
+        )
+        final = base + sql.SQL(" ON CONFLICT ({}) DO UPDATE SET {}").format(
+            conflito, atribuicoes
+        )
+    else:
+        final = base + sql.SQL(" ON CONFLICT ({}) DO NOTHING").format(conflito)
+
+    cur.execute(final)
     return cur.rowcount
 
 
@@ -158,19 +183,26 @@ def carregar_mercado(conn, agg: pd.DataFrame, municipios: pd.DataFrame) -> int:
 
 def registrar(conn, fonte: str, competencia: str, **campos) -> None:
     """Grava em ingestao_log. Alimenta a tela de Metodologia."""
+    from psycopg import sql
+
     campos.setdefault("concluido_em", None)
     chaves = ["fonte", "competencia", *campos]
     valores = [fonte, competencia, *campos.values()]
-    lista = ", ".join(chaves)
-    marcas = ", ".join(["%s"] * len(valores))
-    atualiza = ", ".join(f"{c} = EXCLUDED.{c}" for c in campos)
+
+    lista = sql.SQL(", ").join(sql.Identifier(c) for c in chaves)
+    marcas = sql.SQL(", ").join(sql.Placeholder() * len(valores))
+    atualiza = sql.SQL(", ").join(
+        sql.SQL("{0} = EXCLUDED.{0}").format(sql.Identifier(c)) for c in campos
+    )
+
     with conn.cursor() as cur:
         cur.execute(
-            f"INSERT INTO ingestao_log ({lista}) VALUES ({marcas}) "
-            f"ON CONFLICT (fonte, competencia) DO UPDATE SET {atualiza}",
+            sql.SQL(
+                "INSERT INTO ingestao_log ({}) VALUES ({}) "
+                "ON CONFLICT (fonte, competencia) DO UPDATE SET {}"
+            ).format(lista, marcas, atualiza),
             valores,
         )
-
 
 def carregar_faixas(conn, df, municipios) -> int:
     """fato_faixa_nivel, as faixas Junior/Pleno/Senior vindas da RAIS.

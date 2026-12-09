@@ -28,6 +28,7 @@ from .. import config
 
 log = logging.getLogger(__name__)
 
+# NOSONAR S5332 — ver a justificativa completa em config.FTP_CAGED.
 FTP_RAIS = "ftp://ftp.mtps.gov.br/pdet/microdados/RAIS"
 
 # As cinco regioes, mais "NI" (nao identificado) e os estabelecimentos.

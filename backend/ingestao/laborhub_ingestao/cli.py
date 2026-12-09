@@ -60,7 +60,10 @@ def cmd_caged(args) -> int:
             arquivos = caged.baixar_competencia(comp)
             arquivos = {t: caged.descompactar(p) for t, p in arquivos.items()}
             agg = transformar.processar_competencia(arquivos, competencia=comp)
-        except Exception as e:                      # noqa: BLE001
+        except (caged.FonteIndisponivel, OSError, ValueError) as e:
+            # Especifico de proposito: uma competencia que falha nao pode
+            # derrubar as outras, mas erro de programacao tem de estourar
+            # em vez de ser engolido aqui.
             log.error("%s falhou: %s", comp, e)
             falhas += 1
             continue
