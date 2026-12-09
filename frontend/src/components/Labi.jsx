@@ -92,21 +92,11 @@ export default function Labi({ carreiraId = carreiras[0].id }) {
 
   return (
     <>
-      {!aberto && (
-        <button
-          type="button"
-          className="labi-botao"
-          onClick={() => setAberto(true)}
-          aria-label="Abrir conversa com o Labi, seu mentor de bolso"
-        >
-          <img src="/labi/labi.png" alt="" width="52" height="52" />
-          <span className="labi-botao__texto">
-            <strong>Labi</strong>
-            <small>mentor de bolso</small>
-          </span>
-          <MessageCircle size={18} aria-hidden="true" />
-        </button>
-      )}
+      {/* A pilha "Labi / mentor de bolso" saiu daqui. Agora que o Labi do
+          Braz voa pela tela, a pilha era uma segunda coruja parada no canto:
+          duas do mesmo mascote, uma viva e uma foto. A conversa passa a abrir
+          pelo proprio Labi (um toque) e pelo botao da tela de Salarios, as
+          duas por labi:abrir. */}
 
       {aberto && (
         <section
