@@ -14,6 +14,18 @@ DICIONARIOS = RAIZ / "dicionarios"
 # ---------------------------------------------------------------------------
 # Novo CAGED — Ministerio do Trabalho e Emprego, programa PDET
 # ---------------------------------------------------------------------------
+# NOSONAR S5332 — protocolo em texto claro, e nao ha alternativa.
+# O Ministerio publica os microdados APENAS por FTP sem criptografia.
+# Testado em 09/12/2026: https, http e ftps no mesmo host nao respondem
+# (timeout de 45s em https e http; conexao recusada na porta 990 do ftps).
+#
+# O risco aqui e baixo e vale registrar o porque: sao dados PUBLICOS e
+# ANONIMOS, ja divulgados pelo governo, e nao enviamos credencial nenhuma
+# (o acesso e anonimo). O que um atacante na rede poderia fazer e alterar o
+# arquivo em transito; por isso a ingestao confere o tamanho contra o que o
+# servidor informa antes de aceitar o download (ver fontes.caged._baixar).
+#
+# Se o Ministerio publicar por https algum dia, basta trocar esta linha.
 FTP_CAGED = "ftp://ftp.mtps.gov.br/pdet/microdados/NOVO%20CAGED"
 
 # ARMADILHA: o FTP guarda nome de arquivo em latin-1, entao uma URL montada

@@ -203,3 +203,69 @@ reporta** — nunca em silêncio.
 | CBO fora do dicionário oficial | 1.042 | — |
 
 O `999999` é sentinela do governo, não erro nosso: descartar é o certo.
+
+## Apelidos: o nome que a pessoa usa vs. o nome do governo
+
+A CBO é a classificação oficial de ocupações. Ela chama **"desenvolvedor
+front-end"** de **"Programador de Internet"**. Quem digita o nome de hoje não
+encontra nada.
+
+`dicionarios/apelidos.csv` resolve isso: 57 apelidos para 26 CBOs, versionado
+no Git e **validado por teste** contra o dicionário oficial.
+
+Cada linha é marcada:
+
+| `exato` | Significa | Exemplo |
+|---|---|---|
+| `sim` | mesma profissão, outro nome | "Dev" → Analista de Desenvolvimento de Sistemas |
+| `nao` | o mais próximo que existe, **mas é outra coisa** | "Cientista de Dados" → Administrador de Banco de Dados |
+
+**A distinção não é detalhe.** Um aproximado tem de avisar o usuário, ou o
+produto mente: ciência de dados não é administração de banco, e o salário de
+um não responde pelo outro. A API devolve `correspondenciaExata: false` e a
+tela precisa mostrar isso.
+
+### O que de fato não existe na CBO
+
+UX, UI, DevOps, SRE, Cientista de Dados, Engenheiro de Dados, Analista de BI.
+
+### O que existe e surpreende
+
+A CBO **foi atualizada**, só não na parte de tecnologia:
+
+| Código | Ocupação |
+|---|---|
+| `253405` | Analista de Mídias Sociais |
+| `253410` | Influenciador Digital |
+| `142135` | Oficial de Proteção de Dados Pessoais (DPO) |
+| `212320` | Administrador em Segurança da Informação |
+| `212430` | Analista de Testes de Tecnologia da Informação |
+
+### Um erro que o teste agora impede
+
+A primeira versão desta tabela foi escrita de memória e **7 dos 15 códigos
+estavam errados** — um deles mandava "Analista de Segurança da Informação"
+para **"Gerente Comercial"**. O código agora levanta erro se qualquer apelido
+apontar para CBO inexistente ou desativado, e há teste para isso.
+
+### Isso também é conteúdo de produto
+
+O feedback da validação pediu uma tela de **"profissões em transformação"**.
+Dizer "o governo ainda chama isso de Programador de Internet" é exatamente o
+tipo de informação que ninguém conta.
+
+## Atenção: o arquivo FOR traz meses antigos
+
+O `competênciamov` das declarações fora do prazo aponta para o mês em que a
+movimentação **realmente aconteceu**. Medido no arquivo de 202609: aparecem
+**73 competências diferentes**, a mais antiga de março de 2020.
+
+Sem filtro, o agregado de "setembro de 2026" gravava linha em 72 outros meses,
+cada um contendo **só os atrasados**. A competência 202508 ficava com 65 linhas
+e saldo negativo, parecendo um mês inteiro de demissão.
+
+`processar_competencia(arquivos, competencia="202609")` guarda apenas o mês
+pedido. O custo é conhecido e documentado: os atrasados de meses anteriores
+são descartados, então meses passados ficam levemente subestimados. Para
+corrigir, reprocesse um intervalo — os arquivos FOR das competências seguintes
+trazem os atrasados. Fica para a issue #11.

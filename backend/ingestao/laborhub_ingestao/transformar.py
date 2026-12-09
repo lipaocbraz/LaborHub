@@ -168,11 +168,32 @@ def agregar(bruto: pd.DataFrame) -> pd.DataFrame:
                         "amostra"]
     return out[colunas]
 
-def processar_competencia(arquivos: dict[str, Path]) -> pd.DataFrame:
+def processar_competencia(
+    arquivos: dict[str, Path], competencia: str | None = None
+) -> pd.DataFrame:
     """Le MOV, FOR e EXC de uma competencia e devolve o agregado correto.
 
     arquivos e {tipo: caminho}, como fontes.caged.baixar_competencia devolve.
     EXC entra com sinal negativo.
+
+    SOBRE O FILTRO DE COMPETENCIA, que e uma decisao de projeto:
+
+    O arquivo FOR traz declaracoes feitas fora do prazo, e o campo
+    `competenciamov` delas aponta para o mes em que a movimentacao REALMENTE
+    aconteceu, que pode ser anos antes. Medido no arquivo de 202609: aparecem
+    **73 competencias diferentes**, a mais antiga de marco de 2020.
+
+    Sem filtro, o agregado de "setembro de 2026" grava linha em 72 outros
+    meses, cada um contendo SO os atrasados daquele mes. Isso e pior que nao
+    ter dado: 202508 ficaria com 65 linhas e saldo negativo, parecendo que o
+    mes inteiro foi de demissao.
+
+    Por isso guardamos apenas a competencia pedida. O custo e conhecido: os
+    atrasados de meses anteriores sao descartados, entao os meses passados
+    ficam levemente subestimados.
+
+    Para corrigir um mes depois, reprocesse um intervalo: os arquivos FOR das
+    competencias seguintes trazem os atrasados dele. Fica para a issue #11.
     """
     partes = []
     for tipo, caminho in sorted(arquivos.items()):
@@ -182,4 +203,18 @@ def processar_competencia(arquivos: dict[str, Path]) -> pd.DataFrame:
     if not partes:
         return pd.DataFrame()
 
-    return agregar(pd.concat(partes, ignore_index=True))
+    bruto = pd.concat(partes, ignore_index=True)
+
+    if competencia:
+        antes = len(bruto)
+        outras = bruto.competencia.nunique()
+        bruto = bruto[bruto.competencia == competencia]
+        if antes - len(bruto):
+            log.info(
+                "%s: %d de %d linhas descartadas, eram atrasados de %d outras "
+                "competencias (a mais antiga: %s)",
+                competencia, antes - len(bruto), antes, outras - 1,
+                "n/d" if outras <= 1 else "ver docstring",
+            )
+
+    return agregar(bruto)

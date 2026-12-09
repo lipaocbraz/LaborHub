@@ -175,3 +175,96 @@ def test_secao_predominante():
 
 def test_dataframe_vazio_nao_quebra():
     assert agregar(pd.DataFrame()).empty
+
+
+# ---------------------------------------------------------------------------
+# O filtro de competencia (bug real, encontrado com dado de producao)
+# ---------------------------------------------------------------------------
+
+def test_processar_competencia_descarta_atrasados_de_outros_meses(tmp_path):
+    """O arquivo FOR traz movimentacao de meses ANTERIORES.
+
+    Medido no arquivo real de 202609: 73 competencias diferentes, a mais
+    antiga de marco de 2020. Sem filtro, processar "setembro de 2026" gravava
+    linha em 72 outros meses, cada um com SO os atrasados. 202508 ficava com
+    65 linhas e saldo negativo, parecendo um mes inteiro de demissao.
+    """
+    from laborhub_ingestao.transformar import processar_competencia
+
+    def escrever(nome, linhas):
+        p = tmp_path / nome
+        p.write_text(
+            "competênciamov;município;cbo2002ocupação;seção;"
+            "saldomovimentação;salário\n" + "\n".join(linhas) + "\n",
+            encoding="utf-8",
+        )
+        return p
+
+    mov = escrever("CAGEDMOV.txt", [
+        "202609;261160;212405;J;1;4000,00",
+        "202609;261160;212405;J;1;6000,00",
+    ])
+    # declaracoes fora do prazo: duas de 202609 e uma de 2020
+    por = escrever("CAGEDFOR.txt", [
+        "202609;261160;212405;J;1;5000,00",
+        "202003;261160;212405;J;1;1500,00",
+    ])
+
+    out = processar_competencia({"MOV": mov, "FOR": por}, competencia="202609")
+
+    assert list(out.competencia.unique()) == ["202609"], \
+        "nao pode sobrar competencia de outro mes"
+    assert out.iloc[0].admissoes == 3, "as 3 admissoes de 202609 contam"
+    assert out.iloc[0].salario_mediano == 5000.0, \
+        "o atrasado de 2020 nao pode entrar na mediana de 202609"
+
+
+def test_processar_competencia_sem_filtro_mantem_tudo(tmp_path):
+    """Sem competencia, devolve todas: util para reprocessar um intervalo."""
+    from laborhub_ingestao.transformar import processar_competencia
+
+    p = tmp_path / "CAGEDMOV.txt"
+    p.write_text(
+        "competênciamov;município;cbo2002ocupação;seção;"
+        "saldomovimentação;salário\n"
+        "202609;261160;212405;J;1;4000,00\n"
+        "202608;261160;212405;J;1;3000,00\n",
+        encoding="utf-8",
+    )
+    out = processar_competencia({"MOV": p})
+    assert set(out.competencia) == {"202608", "202609"}
+
+
+# ---------------------------------------------------------------------------
+# Apelidos de ocupacao
+# ---------------------------------------------------------------------------
+
+def test_apelidos_apontam_para_cbo_valido_e_ativo():
+    """Erro facil de cometer: a tabela e escrita a mao.
+
+    Na primeira versao desta tabela, 7 dos 15 codigos estavam errados. Um
+    deles mandava "Analista de Seguranca da Informacao" para "Gerente
+    Comercial". O teste existe para isso nunca mais passar.
+    """
+    from laborhub_ingestao.dicionarios import apelidos
+
+    df = apelidos()  # levanta se algum codigo for invalido ou desativado
+    assert len(df) > 40
+    assert df.nome_oficial.notna().all()
+
+
+def test_apelidos_conhecidos():
+    from laborhub_ingestao.dicionarios import apelidos
+
+    d = apelidos().set_index("apelido")
+
+    # exatos: mesma profissao, outro nome
+    assert d.loc["Dev"].cod_cbo == 212405
+    assert d.loc["Dev"].exato
+    assert d.loc["Social Media"].cod_cbo == 253405
+    assert d.loc["Social Media"].exato
+
+    # aproximados: o mais perto que existe, e a tela tem de avisar
+    assert not d.loc["UX Designer"].exato
+    assert not d.loc["Cientista de Dados"].exato
+    assert not d.loc["DevOps"].exato
