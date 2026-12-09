@@ -196,3 +196,26 @@
     font-size: 14px;
   }
 }
+
+/* A lista ganhou um embrulho para caber a contagem acima dela. A coluna da
+   grade e a .proposta-col agora; a .proposta-list e filha dela. */
+.proposta-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.proposta-contagem {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+/* O "Limpar filtros" fica apagado enquanto nao ha nada para limpar, em vez
+   de sumir: assim a coluna nao muda de altura a cada clique. */
+.filtros__apply:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

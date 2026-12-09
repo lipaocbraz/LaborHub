@@ -40,6 +40,15 @@ export default function Labi({ carreiraId = carreiras[0].id }) {
     fim.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [mensagens, digitando])
 
+  // Outras telas pedem a conversa por evento, em vez de prop ou contexto.
+  // O Labi mora no Layout e quem chama esta no conteudo: passar funcao por
+  // prop exigiria enfiar o estado no Layout e descer por todas as paginas.
+  useEffect(() => {
+    const abrir = () => setAberto(true)
+    window.addEventListener('labi:abrir', abrir)
+    return () => window.removeEventListener('labi:abrir', abrir)
+  }, [])
+
   // Escape fecha, como em qualquer dialogo.
   useEffect(() => {
     if (!aberto) return undefined

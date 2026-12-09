@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowRight, BarChart3, Info, TrendingUp, TriangleAlert } from 'lucide-react'
+import { ArrowRight, BarChart3, Info, TrendingUp, TriangleAlert, X } from 'lucide-react'
 import Layout from '../components/Layout'
 import { carreiras, METODOLOGIA_NIVEL } from '../data/mock'
 import './Salarios.css'
@@ -41,6 +41,7 @@ const stats = [
 
 export default function Salarios() {
   const [carreiraId, setCarreiraId] = useState(carreiras[0].id)
+  const [comparandoCom, setComparandoCom] = useState(null)
 
   const carreira = useMemo(
     () => carreiras.find((c) => c.id === carreiraId) ?? carreiras[0],
@@ -54,6 +55,21 @@ export default function Salarios() {
     [carreira],
   )
   const escala = marcas[marcas.length - 1]
+
+  const outra = useMemo(
+    () => (comparandoCom ? carreiras.find((c) => c.id === comparandoCom) : null),
+    [comparandoCom],
+  )
+
+  // So compara nivel que as DUAS tem. Front-end so tem junior; comparar o
+  // senior dela com o de desenvolvimento seria comparar com o vazio.
+  const niveisComuns = useMemo(() => {
+    if (!outra) return []
+    return NIVEIS.filter(
+      (n) => carreira.faixas.some((f) => f.nivel === n)
+        && outra.faixas.some((f) => f.nivel === n),
+    )
+  }, [carreira, outra])
 
   const jr = carreira.faixas[0]
   const comp = carreira.comparativo
@@ -188,12 +204,103 @@ export default function Salarios() {
             </article>
           ))}
           <div className="salarios__ctas">
-            <button className="btn btn--primary">
-              Comparar com outra carreira <ArrowRight size={18} />
+            <button
+              type="button"
+              className="btn btn--primary"
+              aria-expanded={!!comparandoCom}
+              onClick={() =>
+                setComparandoCom((atual) =>
+                  atual
+                    ? null
+                    : (carreiras.find((c) => c.id !== carreiraId) ?? carreiras[0]).id,
+                )
+              }
+            >
+              {comparandoCom ? 'Fechar comparação' : 'Comparar com outra carreira'}
+              {comparandoCom ? <X size={18} /> : <ArrowRight size={18} />}
             </button>
-            <button className="btn btn--outline">Falar com um profissional</button>
+            <button
+              type="button"
+              className="btn btn--outline"
+              onClick={() => window.dispatchEvent(new CustomEvent('labi:abrir'))}
+            >
+              Falar com o Labi
+            </button>
           </div>
         </div>
+
+        {outra && (
+          <section className="comparar card" aria-label="Comparação de carreiras">
+            <div className="comparar__topo">
+              <h3>Comparando com</h3>
+              <select
+                className="faixa__select"
+                value={comparandoCom}
+                onChange={(e) => setComparandoCom(Number(e.target.value))}
+              >
+                {carreiras
+                  .filter((c) => c.id !== carreiraId)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>{c.nome}</option>
+                  ))}
+              </select>
+            </div>
+
+            {niveisComuns.length === 0 ? (
+              <p className="comparar__vazio">
+                Não dá para comparar: <strong>{carreira.nome}</strong> e{' '}
+                <strong>{outra.nome}</strong> não têm nenhum nível com dado em
+                comum em Recife.
+              </p>
+            ) : (
+              <>
+                <table className="comparar__tabela">
+                  <thead>
+                    <tr>
+                      <th scope="col">Nível</th>
+                      <th scope="col">{carreira.nome}</th>
+                      <th scope="col">{outra.nome}</th>
+                      <th scope="col">Diferença</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {niveisComuns.map((n) => {
+                      const a = carreira.faixas.find((f) => f.nivel === n)
+                      const b = outra.faixas.find((f) => f.nivel === n)
+                      const pct = Math.round((a.mediana - b.mediana) * 100 / b.mediana)
+                      return (
+                        <tr key={n}>
+                          <th scope="row">{n}</th>
+                          <td>
+                            {real(a.mediana)}
+                            <small>{a.amostra} pessoas</small>
+                          </td>
+                          <td>
+                            {real(b.mediana)}
+                            <small>{b.amostra} pessoas</small>
+                          </td>
+                          <td
+                            className={pct >= 0 ? 'comparar__sobe' : 'comparar__desce'}
+                          >
+                            {pct > 0 ? '+' : ''}{pct}%
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+
+                {niveisComuns.length < NIVEIS.length && (
+                  <p className="comparar__aviso">
+                    Comparando só {niveisComuns.join(' e ').toLowerCase()}: nos
+                    outros níveis uma das duas não tem amostra suficiente em
+                    Recife, e comparar com o vazio não diz nada.
+                  </p>
+                )}
+              </>
+            )}
+          </section>
+        )}
 
         <p className="salarios__fonte">
           Fonte: RAIS 2025 e Novo CAGED (Ministério do Trabalho e Emprego),
