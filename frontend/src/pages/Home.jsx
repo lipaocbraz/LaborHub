@@ -46,7 +46,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="container home-section">
+      <section id="areas" className="container home-section">
         <div className="section-head">
           <h2 className="section-title">Áreas de destaque</h2>
           <a href="#areas" className="link-more">
@@ -104,7 +104,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="container home-section">
+      <section id="tendencias" className="container home-section">
         <div className="section-head">
           <div>
             <h2 className="section-title">De olho no mercado</h2>

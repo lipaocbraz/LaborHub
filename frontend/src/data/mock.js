@@ -31,12 +31,118 @@ export const propostas = [
   },
 ]
 
-export const faixasSalariais = [
-  { nivel: 'Estagiário', min: 1200, max: 2000, cor: 'var(--yellow)', label: 'R$ 1.200 a 2.000' },
-  { nivel: 'Júnior', min: 2500, max: 4200, cor: 'var(--blue)', label: 'R$ 2.500 a 4.200' },
-  { nivel: 'Pleno', min: 4500, max: 7000, cor: 'var(--navy)', label: 'R$ 4.500 a 7.000' },
-  { nivel: 'Sênior', min: 7500, max: 12000, cor: 'var(--red)', label: 'R$ 7.500 a 12.000' },
+// DADO REAL, nao ilustrativo. Fonte: RAIS 2025 (Ministerio do Trabalho),
+// vinculos CLT ativos em Recife. Faixa = percentil 10 a 90; a mediana e o
+// ponto. Medido em 09/12/2026 a partir de 16,6 milhoes de vinculos.
+//
+// LEIA ANTES DE USAR: os niveis sao derivados do campo "Tempo Emprego", que
+// e tempo NA EMPRESA ATUAL, nao experiencia de carreira. Quem tem 15 anos de
+// carreira e trocou de emprego ano passado aparece como "junior". Por isso as
+// faixas se sobrepoem muito, e a tela TEM de dizer isso: e o numero mais
+// construido do produto. Ver METODOLOGIA_NIVEL abaixo.
+//
+// Estagiario nao aparece em nenhuma carreira porque estagio nao gera vinculo
+// empregaticio (Lei 11.788/2008) e por isso nao e declarado. Nao ha fonte
+// publica: inventar numero aqui seria mentir.
+export const METODOLOGIA_NIVEL =
+  'Os níveis são derivados do tempo na empresa atual (RAIS 2025): até 2 anos, ' +
+  '2 a 5 anos e mais de 5 anos. Isso não é experiência de carreira — quem tem ' +
+  'anos de profissão e trocou de emprego recentemente aparece como júnior. ' +
+  'É por isso que as faixas se sobrepõem tanto.'
+
+const cor = { junior: 'var(--blue)', pleno: 'var(--navy)', senior: 'var(--red)' }
+
+const faixa = (nivel, min, mediana, max, amostra) => ({
+  nivel, min, mediana, max, amostra, cor: cor[nivel.toLowerCase()],
+  label: `R$ ${min.toLocaleString('pt-BR')} a ${max.toLocaleString('pt-BR')}`,
+})
+
+export const carreiras = [
+  {
+    id: 212405,
+    // Recife vs resto do Nordeste, nivel junior. O 'resto' e media
+    // ponderada das medianas municipais, NAO uma mediana real: para
+    // isso seria preciso reprocessar o microdado inteiro.
+    comparativo: { restoNordeste: 6085, amostraResto: 4420, pct: 1 },
+    nome: 'Desenvolvedor de Software',
+    cboOficial: 'Analista de Desenvolvimento de Sistemas',
+    faixas: [
+      faixa('Júnior', 2319, 6120, 14606, 2689),
+      faixa('Pleno', 2999, 6627, 12962, 1742),
+      faixa('Sênior', 4916, 11199, 24747, 1303),
+    ],
+  },
+  {
+    id: 262410,
+    // Recife vs resto do Nordeste, nivel junior. O 'resto' e media
+    // ponderada das medianas municipais, NAO uma mediana real: para
+    // isso seria preciso reprocessar o microdado inteiro.
+    comparativo: { restoNordeste: 2006, amostraResto: 2228, pct: 38 },
+    nome: 'Designer (UX/UI, Gráfico)',
+    cboOficial: 'Desenhista Industrial Gráfico',
+    aproximado: true,
+    faixas: [
+      faixa('Júnior', 1674, 2771, 7342, 325),
+      faixa('Pleno', 1772, 3421, 8695, 184),
+      faixa('Sênior', 2210, 4899, 13274, 63),
+    ],
+  },
+  {
+    id: 212430,
+    // Recife vs resto do Nordeste, nivel junior. O 'resto' e media
+    // ponderada das medianas municipais, NAO uma mediana real: para
+    // isso seria preciso reprocessar o microdado inteiro.
+    comparativo: { restoNordeste: 4709, amostraResto: 154, pct: 6 },
+    nome: 'QA / Analista de Testes',
+    cboOficial: 'Analista de Testes de Tecnologia da Informação',
+    faixas: [
+      faixa('Júnior', 2203, 4986, 9074, 149),
+      faixa('Pleno', 2442, 5429, 9682, 190),
+      faixa('Sênior', 3575, 6962, 12714, 51),
+    ],
+  },
+  {
+    id: 212305,
+    // Recife vs resto do Nordeste, nivel junior. O 'resto' e media
+    // ponderada das medianas municipais, NAO uma mediana real: para
+    // isso seria preciso reprocessar o microdado inteiro.
+    comparativo: { restoNordeste: 9172, amostraResto: 99, pct: -35 },
+    nome: 'Dados / Banco de Dados',
+    cboOficial: 'Administrador de Banco de Dados',
+    aproximado: true,
+    faixas: [
+      faixa('Júnior', 3137, 5995, 12265, 29),
+      faixa('Pleno', 2336, 7660, 16695, 21),
+      faixa('Sênior', 2549, 8476, 15332, 18),
+    ],
+  },
+  {
+    id: 317105,
+    // Recife vs resto do Nordeste, nivel junior. O 'resto' e media
+    // ponderada das medianas municipais, NAO uma mediana real: para
+    // isso seria preciso reprocessar o microdado inteiro.
+    comparativo: { restoNordeste: 3217, amostraResto: 56, pct: 12 },
+    nome: 'Desenvolvedor Web / Front-end',
+    cboOficial: 'Programador de Internet',
+    faixas: [faixa('Júnior', 2030, 3616, 5064, 36)],
+  },
+  {
+    id: 253405,
+    // Recife vs resto do Nordeste, nivel junior. O 'resto' e media
+    // ponderada das medianas municipais, NAO uma mediana real: para
+    // isso seria preciso reprocessar o microdado inteiro.
+    comparativo: { restoNordeste: 1876, amostraResto: 1057, pct: 6 },
+    nome: 'Social Media',
+    cboOficial: 'Analista de Mídias Sociais',
+    faixas: [
+      faixa('Júnior', 1559, 1995, 3696, 188),
+      faixa('Pleno', 1645, 2443, 4385, 48),
+    ],
+  },
 ]
+
+// Mantido para nao quebrar quem ainda importa faixasSalariais.
+export const faixasSalariais = carreiras[0].faixas
 
 export const empresas = [
   {
