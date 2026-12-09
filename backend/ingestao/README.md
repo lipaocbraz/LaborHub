@@ -159,3 +159,47 @@ nem o que é Postgres, então dá para testá-lo com 15 testes que rodam em 0,4s
 
 O levantamento completo, com o que cada fonte entrega e o que foi descartado,
 está em `backend/docs/levantamento-fontes.md`.
+
+## Carga no Postgres
+
+```bash
+cd backend && docker compose up -d postgres     # sobe o banco e aplica o schema
+cd ingestao
+laborhub-ingestao dicionarios --carregar        # dimensoes (uma vez)
+laborhub-ingestao caged --de 202609 --carregar  # o fato
+```
+
+**A carga é idempotente.** Rodar a mesma competência duas vezes não duplica
+nada e não dá erro. Verificado: 423.202 linhas antes e depois da segunda
+execução. Importa porque a ingestão vai rodar em cron e pode ser disparada de
+novo depois de falhar no meio.
+
+A técnica é `COPY` para uma tabela temporária e depois
+`INSERT ... ON CONFLICT DO UPDATE`. Mais rápido que linha por linha e não
+precisa de extensão nenhuma no banco.
+
+### Medido com set/2026 carregado
+
+| | |
+|---|---|
+| Linhas em `fato_mercado_mensal` | 423.202 |
+| Municípios | 5.490 |
+| Ocupações | 2.460 |
+| Tamanho no Postgres (com índices) | **137 MB por mês** |
+| Consulta da tela de Salários | **2,97 ms** |
+
+**Aviso para a issue #34 (hospedagem):** 137 MB por mês significa ~1,6 GB
+para 12 meses. O plano gratuito do Render dá 1 GB de Postgres. Ou se escolhe
+outro plano, ou se guarda menos meses, ou se filtra municípios.
+
+### Linhas descartadas na carga, e por quê
+
+A carga descarta o que a chave estrangeira recusaria, e **sempre conta e
+reporta** — nunca em silêncio.
+
+| Motivo | Linhas | Admissões |
+|---|---|---|
+| Município `999999` ("não identificado" do próprio governo) | 186 | 567 (0,025%) |
+| CBO fora do dicionário oficial | 1.042 | — |
+
+O `999999` é sentinela do governo, não erro nosso: descartar é o certo.

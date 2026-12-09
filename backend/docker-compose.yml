@@ -1,0 +1,48 @@
+# Ambiente local do backend. Igual para os cinco.
+#
+#   cd backend && docker compose up -d
+#
+# O banco fica em localhost:5432 com usuario/senha/base "laborhub".
+# O schema e aplicado automaticamente na primeira subida, a partir de sql/.
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: laborhub-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: laborhub
+      POSTGRES_PASSWORD: laborhub
+      POSTGRES_DB: laborhub
+      # pt_BR nao existe na imagem alpine; C.UTF-8 ordena certo o bastante
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # tudo em sql/ roda em ordem alfabetica na PRIMEIRA subida apenas.
+      # Mudou o schema depois? `docker compose down -v` e sobe de novo,
+      # ou aplique a migration na mao.
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U laborhub -d laborhub"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Interface web para olhar as tabelas sem instalar nada.
+  # Opcional: `docker compose up -d adminer`
+  adminer:
+    image: adminer:4
+    container_name: laborhub-adminer
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles: [ferramentas]
+
+volumes:
+  pgdata:

@@ -1,0 +1,172 @@
+"""Carga das tabelas no Postgres.
+
+A carga e IDEMPOTENTE: rodar duas vezes a mesma competencia nao duplica nada
+e nao da erro. Isso importa porque a ingestao vai rodar em cron e pode ser
+disparada de novo depois de uma falha no meio.
+
+A tecnica e a mesma em todas as tabelas: cria uma tabela temporaria, copia o
+DataFrame para ela e depois faz um INSERT ... ON CONFLICT DO UPDATE. E mais
+rapido que linha por linha e nao precisa de extensao nenhuma no banco.
+"""
+from __future__ import annotations
+
+import csv
+import io
+import logging
+from contextlib import contextmanager
+
+import pandas as pd
+
+from . import config
+
+log = logging.getLogger(__name__)
+
+
+@contextmanager
+def conectar(url: str | None = None):
+    """Conexao com o Postgres. Fecha sozinha no fim do bloco."""
+    import psycopg
+
+    url = url or config.DATABASE_URL
+    with psycopg.connect(url) as conn:
+        yield conn
+
+
+def _copiar_para_temp(cur, df: pd.DataFrame, tabela_modelo: str, temp: str) -> int:
+    """Cria uma temp com a mesma estrutura da tabela destino e copia o df."""
+    colunas = list(df.columns)
+    lista = ", ".join(f'"{c}"' for c in colunas)
+
+    cur.execute(f"DROP TABLE IF EXISTS {temp}")
+    cur.execute(
+        f"CREATE TEMP TABLE {temp} AS "
+        f"SELECT {lista} FROM {tabela_modelo} WITH NO DATA"
+    )
+
+    buf = io.StringIO()
+    df.to_csv(buf, index=False, header=False, quoting=csv.QUOTE_MINIMAL,
+              na_rep="")
+    buf.seek(0)
+
+    with cur.copy(
+        f"COPY {temp} ({lista}) FROM STDIN WITH (FORMAT csv, NULL '')"
+    ) as cp:
+        cp.write(buf.read())
+
+    return len(df)
+
+
+def _upsert(cur, df, tabela, chave, temp=None) -> int:
+    """INSERT ... ON CONFLICT DO UPDATE a partir de uma temp."""
+    if df.empty:
+        return 0
+
+    temp = temp or f"tmp_{tabela}"
+    _copiar_para_temp(cur, df, tabela, temp)
+
+    colunas = list(df.columns)
+    lista = ", ".join(f'"{c}"' for c in colunas)
+    atualiza = ", ".join(
+        f'"{c}" = EXCLUDED."{c}"' for c in colunas if c not in chave
+    )
+    conflito = ", ".join(f'"{c}"' for c in chave)
+
+    sql = f"INSERT INTO {tabela} ({lista}) SELECT {lista} FROM {temp}"
+    sql += (
+        f" ON CONFLICT ({conflito}) DO UPDATE SET {atualiza}"
+        if atualiza
+        else f" ON CONFLICT ({conflito}) DO NOTHING"
+    )
+    cur.execute(sql)
+    return cur.rowcount
+
+
+def carregar_municipios(conn, df: pd.DataFrame) -> int:
+    """dim_municipio. Vem da API do IBGE, com os dois codigos."""
+    cols = ["cod_ibge", "cod_caged", "nome", "uf", "regiao"]
+    with conn.cursor() as cur:
+        n = _upsert(cur, df[cols].dropna(subset=["uf"]), "dim_municipio",
+                    ["cod_ibge"])
+    log.info("dim_municipio: %d linhas", n)
+    return n
+
+
+def carregar_ocupacoes(conn, df: pd.DataFrame) -> int:
+    """dim_ocupacao. Vem do xlsx de layout do CAGED."""
+    cols = ["cod_cbo", "nome", "desativada", "familia"]
+    with conn.cursor() as cur:
+        n = _upsert(cur, df[cols], "dim_ocupacao", ["cod_cbo"])
+    log.info("dim_ocupacao: %d linhas", n)
+    return n
+
+
+def carregar_setores(conn, secoes: pd.DataFrame, setor_produto: dict) -> int:
+    """dim_setor. O mapeamento para os 4 setores do produto e decisao nossa."""
+    df = secoes.rename(columns={"codigo": "cod_secao", "descricao": "nome"})
+    df = df[df.cod_secao.str.len() == 1].copy()
+    df["setor_produto"] = df.cod_secao.map(setor_produto)
+    with conn.cursor() as cur:
+        n = _upsert(cur, df[["cod_secao", "nome", "setor_produto"]],
+                    "dim_setor", ["cod_secao"])
+    log.info("dim_setor: %d linhas", n)
+    return n
+
+
+def carregar_mercado(conn, agg: pd.DataFrame, municipios: pd.DataFrame) -> int:
+    """fato_mercado_mensal, o agregado do CAGED.
+
+    Traduz cod_caged (6 digitos) para cod_ibge (7), que e a chave do schema.
+    Linhas cujo municipio nao esta em dim_municipio sao DESCARTADAS, porque a
+    chave estrangeira recusaria. Isso e contado e reportado, nunca silencioso.
+    """
+    if agg.empty:
+        return 0
+
+    antes = len(agg)
+    df = agg.merge(
+        municipios[["cod_caged", "cod_ibge"]], on="cod_caged", how="inner"
+    )
+    perdidas = antes - len(df)
+    if perdidas:
+        log.warning("%d linhas descartadas: municipio fora do dim_municipio",
+                    perdidas)
+
+    # Ocupacoes que nao estao no dicionario tambem seriam recusadas pela FK.
+    with conn.cursor() as cur:
+        cur.execute("SELECT cod_cbo FROM dim_ocupacao")
+        conhecidas = {r[0] for r in cur.fetchall()}
+
+    antes = len(df)
+    df = df[df.cod_cbo.isin(conhecidas)]
+    if antes - len(df):
+        log.warning("%d linhas descartadas: CBO fora do dim_ocupacao",
+                    antes - len(df))
+
+    # cod_secao vazio viraria string vazia no COPY e quebraria o CHAR(1).
+    df = df.copy()
+    df["cod_secao"] = df["cod_secao"].where(df["cod_secao"].notna(), None)
+
+    cols = ["competencia", "cod_ibge", "cod_cbo", "cod_secao", "admissoes",
+            "desligamentos", "saldo", "salario_mediano", "salario_p25",
+            "salario_p75", "amostra"]
+    with conn.cursor() as cur:
+        n = _upsert(cur, df[cols], "fato_mercado_mensal",
+                    ["competencia", "cod_ibge", "cod_cbo"])
+    log.info("fato_mercado_mensal: %d linhas", n)
+    return n
+
+
+def registrar(conn, fonte: str, competencia: str, **campos) -> None:
+    """Grava em ingestao_log. Alimenta a tela de Metodologia."""
+    campos.setdefault("concluido_em", None)
+    chaves = ["fonte", "competencia", *campos]
+    valores = [fonte, competencia, *campos.values()]
+    lista = ", ".join(chaves)
+    marcas = ", ".join(["%s"] * len(valores))
+    atualiza = ", ".join(f"{c} = EXCLUDED.{c}" for c in campos)
+    with conn.cursor() as cur:
+        cur.execute(
+            f"INSERT INTO ingestao_log ({lista}) VALUES ({marcas}) "
+            f"ON CONFLICT (fonte, competencia) DO UPDATE SET {atualiza}",
+            valores,
+        )

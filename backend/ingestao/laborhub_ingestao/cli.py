@@ -10,8 +10,8 @@ import argparse
 import logging
 import sys
 
-from . import config, dicionarios, transformar
-from .fontes import caged
+from . import carregar, config, dicionarios, transformar
+from .fontes import caged, ibge
 
 log = logging.getLogger("laborhub")
 
@@ -27,11 +27,21 @@ def competencias(de: str, ate: str) -> list[str]:
 
 
 def cmd_dicionarios(args) -> int:
+    """Baixa os dicionarios e, com --carregar, grava as dimensoes no banco."""
     caged.baixar_layout()
-    dicionarios.extrair()
-    ocu, mun = dicionarios.ocupacoes(), dicionarios.municipios()
-    log.info("%d ocupacoes (%d desativadas), %d municipios",
+    tabelas = dicionarios.extrair()
+    ocu = dicionarios.ocupacoes()
+    mun = ibge.municipios()
+    log.info("%d ocupacoes (%d desativadas), %d municipios do IBGE",
              len(ocu), int(ocu.desativada.sum()), len(mun))
+
+    if args.carregar:
+        with carregar.conectar() as conn:
+            carregar.carregar_municipios(conn, mun)
+            carregar.carregar_ocupacoes(conn, ocu)
+            carregar.carregar_setores(conn, tabelas["secao_cnae"],
+                                      dicionarios.SETOR_PRODUTO)
+            conn.commit()
     return 0
 
 
@@ -68,6 +78,17 @@ def cmd_caged(args) -> int:
                 ].to_string(index=False)
             )
 
+        if args.carregar:
+            with carregar.conectar() as conn:
+                carregar.registrar(conn, "caged", comp,
+                                   arquivos="+".join(sorted(arquivos)))
+                conn.commit()
+                n = carregar.carregar_mercado(conn, agg, ibge.municipios())
+                carregar.registrar(conn, "caged", comp,
+                                   linhas_gravadas=n,
+                                   concluido_em=_agora())
+                conn.commit()
+
         if args.saida:
             destino = args.saida / f"caged_{comp}.csv"
             destino.parent.mkdir(parents=True, exist_ok=True)
@@ -75,6 +96,11 @@ def cmd_caged(args) -> int:
             log.info("gravado em %s", destino)
 
     return 1 if falhas else 0
+
+
+def _agora():
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc)
 
 
 def main(argv=None) -> int:
@@ -85,6 +111,8 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     d = sub.add_parser("dicionarios", help="baixa o layout e extrai os CSVs")
+    d.add_argument("--carregar", action="store_true",
+                   help="grava as dimensoes no Postgres")
     d.set_defaults(func=cmd_dicionarios)
 
     c = sub.add_parser("caged", help="baixa e agrega competencias do CAGED")
@@ -94,6 +122,8 @@ def main(argv=None) -> int:
                    help="imprime a tabela desse municipio (codigo IBGE, 7 digitos)")
     c.add_argument("--amostra-minima", type=int, default=30)
     c.add_argument("--top", type=int, default=20)
+    c.add_argument("--carregar", action="store_true",
+                   help="grava em fato_mercado_mensal")
     c.add_argument("--saida", type=Path, help="grava um CSV por competencia")
     c.set_defaults(func=cmd_caged)
 
