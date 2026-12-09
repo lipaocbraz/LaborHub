@@ -101,6 +101,13 @@ def cmd_caged(args) -> int:
             agg.to_csv(destino, index=False)
             log.info("gravado em %s", destino)
 
+        if args.limpar:
+            # Por ultimo de proposito: o --saida ainda precisa dos dados.
+            # Depois de carregar, o texto nao serve mais, e sem isso um ano
+            # de backfill deixa ~5 GB parados no cache.
+            apagados = caged.limpar_competencia(comp)
+            log.info("%s: %d arquivos apagados do cache", comp, apagados)
+
     return 1 if falhas else 0
 
 
@@ -175,6 +182,9 @@ def main(argv=None) -> int:
     c.add_argument("--carregar", action="store_true",
                    help="grava em fato_mercado_mensal")
     c.add_argument("--saida", type=Path, help="grava um CSV por competencia")
+    c.add_argument("--limpar", action="store_true",
+                   help="apaga os arquivos da competencia depois de "
+                        "processar; um ano deixa ~5 GB de texto no cache")
     c.set_defaults(func=cmd_caged)
 
     rs = sub.add_parser("rais", help="faixas Junior/Pleno/Senior a partir da RAIS")

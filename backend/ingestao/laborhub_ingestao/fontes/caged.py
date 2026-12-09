@@ -260,3 +260,31 @@ def baixar_em_faixas(
 
     log.info("%s completo: %d bytes", destino.name, final)
     return destino
+def limpar_competencia(competencia: str) -> int:
+    """Apaga do cache os arquivos de uma competencia ja processada.
+
+    Devolve quantos arquivos foram removidos.
+
+    Existe porque o backfill de um ano baixa 12 x 47 MB compactados que viram
+    12 x 432 MB de texto. O que importa depois de carregar esta no banco, e
+    manter 5 GB de .txt parado nao ajuda ninguem. Em maquina pequena, ou num
+    disco efemero de nuvem, isso e a diferenca entre rodar e encher o disco.
+
+    Nao reclama se o arquivo nao existir: a competencia pode ter vindo do
+    cache de uma execucao anterior que ja limpou parte.
+    """
+    removidos = 0
+    for tipo in config.ARQUIVOS_CAGED:
+        for sufixo in (".7z", ".txt"):
+            caminho = config.CACHE / f"CAGED{tipo}{competencia}{sufixo}"
+            if caminho.exists():
+                caminho.unlink()
+                removidos += 1
+        # as partes do download em faixas, se o 7z ficou pela metade
+        partes = config.CACHE / f"CAGED{tipo}{competencia}.7z.partes"
+        if partes.is_dir():
+            for parte in partes.iterdir():
+                parte.unlink()
+            partes.rmdir()
+            removidos += 1
+    return removidos
