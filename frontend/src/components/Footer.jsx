@@ -16,9 +16,9 @@ export default function Footer() {
             </p>
           </div>
           <nav className="footer__links" aria-label="Rodapé">
-            <a href="#sobre">Sobre</a>
-            <a href="#metodologia">Metodologia</a>
-            <a href="#contato">Contato</a>
+            <Link to="/sobre#sobre">Sobre</Link>
+            <Link to="/sobre#metodologia">Metodologia</Link>
+            <Link to="/sobre#contato">Contato</Link>
           </nav>
         </div>
         <p className="footer__copy">© 2026 LaborHub</p>

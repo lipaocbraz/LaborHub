@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import Home from './pages/Home'
 import Propostas from './pages/Propostas'
@@ -7,16 +7,21 @@ import Empresas from './pages/Empresas'
 import Global from './pages/Global'
 import Perfil from './pages/Perfil'
 import Notificacoes from './pages/Notificacoes'
+import Sobre from './pages/Sobre'
 import LabiVoo from './components/LabiVoo'
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation()
+  const ultimaRota = useRef(pathname)
   useEffect(() => {
-    // Link com ancora para outra pagina (ex.: Global -> /#tendencias): rola
-    // ate a secao em vez de parar no topo. Sem ancora, volta ao topo.
+    // Link com ancora (ex.: rodape -> /sobre#metodologia): rola ate a secao.
+    // Sem ancora, so volta ao topo quando a PAGINA muda; uma ancora que nao
+    // existe nao pode jogar a pessoa para o topo da pagina em que ela esta.
+    const mudouDePagina = ultimaRota.current !== pathname
+    ultimaRota.current = pathname
     const alvo = hash && document.getElementById(hash.slice(1))
-    if (alvo) alvo.scrollIntoView()
-    else window.scrollTo(0, 0)
+    if (alvo) alvo.scrollIntoView({ behavior: mudouDePagina ? 'auto' : 'smooth' })
+    else if (mudouDePagina) window.scrollTo(0, 0)
   }, [pathname, hash])
   return null
 }
@@ -33,6 +38,7 @@ export default function App() {
         <Route path="/global" element={<Global />} />
         <Route path="/perfil" element={<Perfil />} />
         <Route path="/notificacoes" element={<Notificacoes />} />
+        <Route path="/sobre" element={<Sobre />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {/* Fora das rotas: monta uma vez e nao desmonta ao navegar. */}

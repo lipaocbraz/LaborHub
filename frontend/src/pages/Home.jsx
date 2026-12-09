@@ -112,9 +112,9 @@ export default function Home() {
               Tendências, análises e conteúdos para planejar sua próxima etapa.
             </p>
           </div>
-          <a href="#tendencias" className="link-more">
+          <Link to="/global#tendencias-globais" className="link-more">
             Ver tendências <ArrowRight size={16} />
-          </a>
+          </Link>
         </div>
         <div className="mercado">
           <article className="mercado-card">
