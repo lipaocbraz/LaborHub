@@ -292,3 +292,9 @@ svg {
     padding: 0 16px;
   }
 }
+
+/* O cabecalho e fixo: ao chegar numa secao por ancora (/sobre#metodologia),
+   ela para abaixo dele em vez de ficar escondida atras. */
+[id] {
+  scroll-margin-top: 110px;
+}

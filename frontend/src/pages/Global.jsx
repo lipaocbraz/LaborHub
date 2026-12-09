@@ -12,7 +12,6 @@ import {
   Search,
   Users,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import Layout from '../components/Layout'
 import { ChoroplethWorldMap } from '../components/WorldMap'
 import './Global.css'
@@ -127,9 +126,10 @@ export default function Global() {
           ))}
         </div>
 
-        <div className="section-head global__head">
+        {/* Destino do "Ver tendencias" da Home. Aqui ja aparecem todas, entao
+            sai o "Ver todas as tendencias", que nao tinha para onde ir. */}
+        <div id="tendencias-globais" className="section-head global__head">
           <h2 className="serif-title">Tendências globais</h2>
-          <Link to="/#tendencias" className="link-more">Ver todas as tendências <ArrowRight size={14} /></Link>
         </div>
         <div className="tendencias">
           {tendencias.map(({ Icon, tom, titulo, texto }) => (
