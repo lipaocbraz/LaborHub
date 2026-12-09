@@ -29,7 +29,7 @@
   function restore(){var r=null;try{r=parseFloat(localStorage.getItem('labi-x'))}catch(e){}
     pos.x=clamp(isNaN(r)||r===null?maxX()-18:r*maxX(),0,maxX());pos.y=floorY();target.x=pos.x;target.y=pos.y;place()}
   /* cards are platforms: he can land on the top edge of any card he is released above */
-  var PLAT='.panel,.area-card,.sector-choice,.job-row,.company-card,.proposal-card,.global-card,.mini-area,.stat,.metric,.category-stat,.route-card,.banner,.hero,.profile-card,.city-detail,.filter-panel,.sidebar-help,.map-panel,.chart-wrap,.empty',FEET=.81;
+  var PLAT='.card,.proposta,.destaque,.empresa-row,.perfil-card,.notif-item,.filtros,.panel,.area-card,.sector-choice,.job-row,.company-card,.proposal-card,.global-card,.mini-area,.stat,.metric,.category-stat,.route-card,.banner,.hero,.profile-card,.city-detail,.filter-panel,.sidebar-help,.map-panel,.chart-wrap,.empty',FEET=.81;
   function standY(el){return el.getBoundingClientRect().top-FEET*H()+3}
   function platforms(){
     if(document.querySelector('.modal-overlay'))return[];
