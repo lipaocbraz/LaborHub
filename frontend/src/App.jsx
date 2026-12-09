@@ -10,10 +10,14 @@ import Notificacoes from './pages/Notificacoes'
 import LabiVoo from './components/LabiVoo'
 
 function ScrollToTop() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
+    // Link com ancora para outra pagina (ex.: Global -> /#tendencias): rola
+    // ate a secao em vez de parar no topo. Sem ancora, volta ao topo.
+    const alvo = hash && document.getElementById(hash.slice(1))
+    if (alvo) alvo.scrollIntoView()
+    else window.scrollTo(0, 0)
+  }, [pathname, hash])
   return null
 }
 

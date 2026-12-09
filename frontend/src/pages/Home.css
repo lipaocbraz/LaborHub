@@ -250,6 +250,13 @@
     padding: 24px;
   }
 
+  /* Em tela estreita o titulo e o "Explorar mapa" nao cabem lado a lado:
+     o link estourava 34 px para fora do cartao em 375 px. */
+  .oportunidades__head {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
   .oportunidades__body {
     grid-template-columns: 1fr;
   }
