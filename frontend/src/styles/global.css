@@ -82,7 +82,12 @@ svg {
 
 .page {
   position: relative;
-  overflow: hidden;
+  /* clip, e nao hidden, de proposito. Os dois seguram as petalas do fundo
+     do mesmo jeito, mas hidden transforma a .page num container de rolagem,
+     e isso mata o position: sticky do cabecalho: ele passa a grudar na
+     .page, que rola junto com a pagina, entao na pratica nao gruda em nada.
+     clip corta igual sem criar o container. */
+  overflow: clip;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
