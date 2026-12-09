@@ -1,88 +1,180 @@
-import { ArrowRight, BarChart3, ChevronDown, TrendingUp, TriangleAlert } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { ArrowRight, BarChart3, Info, TrendingUp, TriangleAlert } from 'lucide-react'
 import Layout from '../components/Layout'
-import { faixasSalariais } from '../data/mock'
+import { carreiras, METODOLOGIA_NIVEL } from '../data/mock'
 import './Salarios.css'
 
-const MAX = 12000
-const ticks = [0, 3000, 6000, 9000, 12000]
+const NIVEIS = ['Júnior', 'Pleno', 'Sênior']
+
+const marcasAte = (max) => {
+  const passo = max > 15000 ? 5000 : 3000
+  const fim = Math.ceil(max / passo) * passo
+  return Array.from({ length: fim / passo + 1 }, (_, i) => i * passo)
+}
+
 const fmtTick = (v) => (v === 0 ? 'R$ 0' : `${v / 1000} mil`)
+const real = (v) => `R$ ${v.toLocaleString('pt-BR')}`
 
 const stats = [
-  { Icon: BarChart3, tom: 'blue', rotulo: 'Demanda', valor: '312 vagas', texto: 'abertas na região nos últimos 30 dias' },
-  { Icon: TrendingUp, tom: 'red', rotulo: 'Crescimento', valor: '+9% em 12 meses', texto: 'contratações formais na região' },
-  { Icon: TriangleAlert, tom: 'yellow', rotulo: 'Dificuldade de entrada', valor: 'Alta', texto: 'cerca de 18 candidatos por vaga de entrada' },
+  {
+    Icon: BarChart3,
+    tom: 'blue',
+    rotulo: 'Contratações',
+    valor: '2.212.174',
+    texto: 'admissões formais no Brasil em setembro de 2026 (Novo CAGED)',
+  },
+  {
+    Icon: TrendingUp,
+    tom: 'red',
+    rotulo: 'Cobertura',
+    valor: '81% do mercado',
+    texto: 'das contratações de Recife têm amostra suficiente para faixa salarial',
+  },
+  {
+    Icon: TriangleAlert,
+    tom: 'yellow',
+    rotulo: 'Sem fonte pública',
+    valor: 'Estágio',
+    texto: 'estágio não gera vínculo empregatício, então não é declarado',
+  },
 ]
 
 export default function Salarios() {
+  const [carreiraId, setCarreiraId] = useState(carreiras[0].id)
+
+  const carreira = useMemo(
+    () => carreiras.find((c) => c.id === carreiraId) ?? carreiras[0],
+    [carreiraId],
+  )
+
+  // A escala acompanha a carreira: o p90 do sênior de desenvolvimento passa de
+  // R$ 24 mil, e o teto fixo de 12 mil que havia aqui cortava a barra ao meio.
+  const marcas = useMemo(
+    () => marcasAte(Math.max(...carreira.faixas.map((f) => f.max))),
+    [carreira],
+  )
+  const escala = marcas[marcas.length - 1]
+
+  const jr = carreira.faixas[0]
+  const comp = carreira.comparativo
+  const maiorComp = Math.max(jr.mediana, comp.restoNordeste)
+  const faltando = NIVEIS.filter(
+    (n) => !carreira.faixas.some((f) => f.nivel === n),
+  )
+
   return (
-    <Layout>
+    <Layout carreiraId={carreiraId}>
       <section className="page-hero container">
         <h1 className="page-title">Salários</h1>
         <p className="page-subtitle">
-          Quanto se ganha, quanto se contrata e quão difícil é entrar, com dados da sua região.
+          Quanto se ganha, de verdade, segundo os registros do Ministério do Trabalho.
         </p>
       </section>
 
       <section className="container salarios">
         <div className="faixa card">
           <h2>Faixa salarial por nível</h2>
+
           <div className="faixa__filters">
             <label>
-              <span>Salário bruto (R$) · UX/UI Designer · Recife e RM</span>
-              <button className="faixa__select">
-                UX/UI Designer <ChevronDown size={16} />
-              </button>
+              <span>Carreira</span>
+              <select
+                className="faixa__select"
+                value={carreiraId}
+                onChange={(e) => setCarreiraId(Number(e.target.value))}
+              >
+                {carreiras.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome}
+                  </option>
+                ))}
+              </select>
             </label>
             <label>
-              <span>&nbsp;</span>
-              <button className="faixa__select">
-                Recife e Regiões <ChevronDown size={16} />
-              </button>
+              <span>Região</span>
+              <select className="faixa__select" defaultValue="2611606" disabled>
+                <option value="2611606">Recife e Região Metropolitana</option>
+              </select>
             </label>
             <label>
-              <span>Modalidade</span>
-              <button className="faixa__select">
-                Todas <ChevronDown size={16} />
-              </button>
+              <span>Ano-base</span>
+              <select className="faixa__select" defaultValue="2025" disabled>
+                <option value="2025">RAIS 2025</option>
+              </select>
             </label>
           </div>
 
+          <p className="faixa__oficial">
+            Na classificação oficial do governo (CBO), esta profissão se chama{' '}
+            <strong>{carreira.cboOficial}</strong>
+            {carreira.aproximado
+              ? ' — é a ocupação mais próxima que existe, mas não é a mesma coisa.'
+              : '.'}
+          </p>
+
           <div className="chart">
             <div className="chart__grid" aria-hidden="true">
-              {ticks.map((t) => (
-                <span key={t} style={{ left: `${(t / MAX) * 100}%` }} />
+              {marcas.map((t) => (
+                <span key={t} style={{ left: `${(t / escala) * 100}%` }} />
               ))}
             </div>
-            {faixasSalariais.map((f) => (
+
+            {carreira.faixas.map((f) => (
               <div className="chart__row" key={f.nivel}>
                 <span className="chart__label">{f.nivel}</span>
                 <div className="chart__track">
                   <div
                     className="chart__bar"
                     style={{
-                      left: `${(f.min / MAX) * 100}%`,
-                      width: `${((f.max - f.min) / MAX) * 100}%`,
+                      left: `${(f.min / escala) * 100}%`,
+                      width: `${((f.max - f.min) / escala) * 100}%`,
                       background: f.cor,
                     }}
-                    title={f.label}
+                    title={`${f.label} · mediana ${real(f.mediana)} · ${f.amostra} pessoas`}
                   >
-                    <span className="chart__dot" />
-                    <span className="chart__value">{f.label}</span>
+                    <span
+                      className="chart__dot"
+                      style={{
+                        left: `${((f.mediana - f.min) / (f.max - f.min)) * 100}%`,
+                      }}
+                    />
+                    <span className="chart__value">{real(f.mediana)}</span>
                   </div>
                 </div>
+                <span className="chart__amostra">{f.amostra} pessoas</span>
               </div>
             ))}
+
             <div className="chart__axis">
               <span className="chart__label" />
               <div className="chart__track">
-                {ticks.map((t) => (
-                  <span key={t} style={{ left: `${(t / MAX) * 100}%` }}>
+                {marcas.map((t) => (
+                  <span key={t} style={{ left: `${(t / escala) * 100}%` }}>
                     {fmtTick(t)}
                   </span>
                 ))}
               </div>
             </div>
           </div>
+
+          <p className="faixa__nota">
+            <Info size={15} />
+            <span>
+              A barra vai do percentil 10 ao 90 e o ponto é a mediana.{' '}
+              {METODOLOGIA_NIVEL}
+            </span>
+          </p>
+
+          {faltando.length > 0 && (
+            <p className="faixa__alerta">
+              <TriangleAlert size={15} />
+              <span>
+                Sem dado para <strong>{faltando.join(' e ')}</strong>: menos de
+                10 vínculos em Recife, amostra pequena demais para publicar
+                faixa. Preferimos não mostrar número a mostrar número frágil.
+              </span>
+            </p>
+          )}
         </div>
 
         <div className="salarios__stats">
@@ -102,36 +194,72 @@ export default function Salarios() {
             <button className="btn btn--outline">Falar com um profissional</button>
           </div>
         </div>
+
         <p className="salarios__fonte">
-          Dados ilustrativos para o protótipo. Fontes de referência: Novo CAGED, RAIS e CBO. Valores mensais brutos em reais.
+          Fonte: RAIS 2025 e Novo CAGED (Ministério do Trabalho e Emprego),
+          classificação CBO 2002. Vínculos CLT ativos. Valores mensais brutos em
+          reais, nominais, sem correção pela inflação.
         </p>
 
         <div className="salarios__extra">
           <article className="comparativo card">
-            <h3>Recife vs. Brasil (Júnior)</h3>
+            <h3>Recife vs. resto do Nordeste (Júnior)</h3>
             <p className="comparativo__delta">
-              <strong>-14%</strong> abaixo da mediana nacional
+              <strong>
+                {comp.pct > 0 ? '+' : ''}
+                {comp.pct}%
+              </strong>{' '}
+              {comp.pct > 0 ? 'acima' : 'abaixo'} do resto da região
             </p>
             <div className="comparativo__bar">
-              <small>Recife - R$3.200</small>
+              <small>Recife — {real(jr.mediana)}</small>
               <span className="bar">
-                <span style={{ width: '86%', background: 'var(--blue)' }} />
+                <span
+                  style={{
+                    width: `${(jr.mediana / maiorComp) * 100}%`,
+                    background: 'var(--blue)',
+                  }}
+                />
               </span>
             </div>
             <div className="comparativo__bar">
-              <small>Brasil - R$3.720</small>
+              <small>Resto do Nordeste — {real(comp.restoNordeste)}</small>
               <span className="bar">
-                <span style={{ width: '100%', background: '#3a43a3' }} />
+                <span
+                  style={{
+                    width: `${(comp.restoNordeste / maiorComp) * 100}%`,
+                    background: '#3a43a3',
+                  }}
+                />
               </span>
             </div>
+            <small className="comparativo__nota">
+              Só temos o arquivo do Nordeste da RAIS, então não é comparação com
+              o Brasil. O valor da região é média ponderada das medianas
+              municipais ({comp.amostraResto} pessoas), não uma mediana real.
+            </small>
           </article>
+
           <article className="ninguem card">
             <h3>O que ninguém conta</h3>
             <ul>
-              <li>41% das vagas são PJ ou informais</li>
-              <li>Portfólio é exigido já no estágio</li>
-              <li>Vagas remotas competem com o Brasil todo</li>
-              <li>Rotatividade alta nos 2 primeiros anos</li>
+              <li>
+                O governo chama esta profissão de{' '}
+                <strong>{carreira.cboOficial}</strong>, e buscar pelo nome de
+                hoje não acha nada
+              </li>
+              <li>
+                Os níveis saem do tempo na empresa atual, não da experiência:
+                quem troca de emprego “vira júnior” na estatística
+              </li>
+              <li>
+                Estágio não aparece em dado nenhum, porque não gera vínculo
+                empregatício
+              </li>
+              <li>
+                Em 11% das ocupações não existe faixa: o salário é um valor
+                único, definido por piso de sindicato
+              </li>
             </ul>
           </article>
         </div>

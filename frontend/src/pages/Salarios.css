@@ -288,3 +288,87 @@
     display: none;
   }
 }
+
+/* Acrescentado junto com o dado real da RAIS. */
+
+/* O seletor agora e um <select> de verdade, nao um <button> decorativo.
+   Nativo de proposito: funciona com teclado e leitor de tela de graca. */
+select.faixa__select {
+  appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23334' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  padding-right: 2.25rem;
+  cursor: pointer;
+}
+
+select.faixa__select:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.faixa__oficial {
+  margin: 0 0 1.25rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* A mediana vira um ponto posicionado dentro da barra, em vez de ficar
+   colada na ponta: o leitor precisa ver que a faixa nao e simetrica. */
+.chart__dot {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: inherit;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.18);
+  transform: translateY(-50%);
+}
+
+.chart__amostra {
+  min-width: 6.5rem;
+  padding-left: 0.75rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.faixa__nota,
+.faixa__alerta {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin: 1rem 0 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.83rem;
+  line-height: 1.5;
+}
+
+.faixa__nota {
+  background: #f1f4f9;
+  color: #41506b;
+}
+
+.faixa__alerta {
+  background: #fff7e6;
+  color: #7a5520;
+}
+
+.faixa__nota svg,
+.faixa__alerta svg {
+  flex: none;
+  margin-top: 0.1rem;
+}
+
+.comparativo__nota {
+  display: block;
+  margin-top: 0.9rem;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}

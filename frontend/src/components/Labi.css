@@ -1,0 +1,301 @@
+/* Mentor de bolso (frente D). A coruja e a do Felipe, de assets/labi. */
+
+.labi-botao {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 50;
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  padding: 0.6rem 1.1rem 0.6rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 8px 26px rgb(35 42 114 / 0.16);
+  color: var(--navy);
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.labi-botao:hover,
+.labi-botao:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgb(35 42 114 / 0.22);
+}
+
+.labi-botao img {
+  border-radius: 50%;
+  background: var(--surface-soft);
+}
+
+.labi-botao__texto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
+}
+
+.labi-botao__texto strong {
+  font-size: 0.95rem;
+}
+
+.labi-botao__texto small {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.labi-painel {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: min(25rem, calc(100vw - 2rem));
+  max-height: min(37rem, calc(100vh - 3rem));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 18px 50px rgb(35 42 114 / 0.26);
+}
+
+.labi-painel__topo {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  padding: 0.8rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+
+.labi-painel__avatar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--bg);
+  object-fit: cover;
+}
+
+.labi-painel__quem {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  line-height: 1.3;
+}
+
+.labi-painel__quem strong {
+  color: var(--navy);
+  font-size: 0.97rem;
+}
+
+.labi-painel__quem small {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.labi-painel__acao {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  place-items: center;
+}
+
+.labi-painel__acao:hover,
+.labi-painel__acao:focus-visible {
+  background: var(--bg);
+  color: var(--navy);
+}
+
+.labi-painel__conversa {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1rem 0.9rem;
+  overflow-y: auto;
+}
+
+.labi-msg {
+  max-width: 85%;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius);
+  font-size: 0.87rem;
+  line-height: 1.5;
+}
+
+.labi-msg p {
+  margin: 0;
+  /* As respostas tem paragrafo separado por \n\n e isso precisa aparecer. */
+  white-space: pre-line;
+}
+
+.labi-msg--labi {
+  align-self: flex-start;
+  border-bottom-left-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--navy-700);
+}
+
+.labi-msg--usuario {
+  align-self: flex-end;
+  border-bottom-right-radius: var(--radius-sm);
+  background: var(--blue);
+  color: #fff;
+}
+
+.labi-msg cite {
+  display: block;
+  margin-top: 0.45rem;
+  color: var(--text-muted);
+  font-size: 0.71rem;
+  font-style: normal;
+}
+
+.labi-msg--digitando {
+  display: flex;
+  gap: 0.28rem;
+  padding: 0.85rem;
+}
+
+.labi-msg--digitando span {
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: var(--lilac);
+  animation: labi-pulso 1.2s ease-in-out infinite;
+}
+
+.labi-msg--digitando span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.labi-msg--digitando span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes labi-pulso {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.labi-painel__sugestoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0 0.9rem 0.8rem;
+}
+
+.labi-chip {
+  padding: 0.42rem 0.75rem;
+  border: 1px solid var(--blue-soft);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--navy);
+  font-size: 0.79rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.labi-chip:hover:not(:disabled),
+.labi-chip:focus-visible:not(:disabled) {
+  background: var(--bg);
+}
+
+.labi-chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.labi-painel__fim {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.79rem;
+}
+
+.labi-painel__escrever {
+  display: flex;
+  gap: 0.45rem;
+  padding: 0 0.9rem 0.6rem;
+}
+
+.labi-painel__escrever input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-soft);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.labi-painel__escrever button {
+  display: grid;
+  width: 2.3rem;
+  height: 2.3rem;
+  flex: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+  place-items: center;
+}
+
+.labi-painel__escrever input:disabled,
+.labi-painel__escrever button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.labi-painel__aviso {
+  margin: 0;
+  padding: 0.7rem 0.9rem 0.9rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 480px) {
+  .labi-painel {
+    right: 0.5rem;
+    bottom: 0.5rem;
+    max-height: calc(100vh - 1rem);
+  }
+
+  .labi-botao__texto {
+    display: none;
+  }
+}
+
+/* Quem pede menos animacao nao recebe o pulso nem o salto do botao. */
+@media (prefers-reduced-motion: reduce) {
+  .labi-botao,
+  .labi-msg--digitando span {
+    transition: none;
+    animation: none;
+  }
+
+  .labi-botao:hover {
+    transform: none;
+  }
+}
