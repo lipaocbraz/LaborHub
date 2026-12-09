@@ -47,6 +47,17 @@ export const propostas = [
 // Estagiario nao aparece em nenhuma carreira porque estagio nao gera vinculo
 // empregaticio (Lei 11.788/2008) e por isso nao e declarado. Nao ha fonte
 // publica: inventar numero aqui seria mentir.
+// Esta nota existe porque CAGED e RAIS so enxergam emprego formal com
+// carteira assinada. Por definicao nao veem PJ nem informal, e em carreiras
+// como design e desenvolvimento, onde PJ e comum, isso faz o salario que
+// mostramos ficar ABAIXO do mercado real. E mais honesto declarar do que
+// esperar alguem apontar.
+export const METODOLOGIA_FORMAL =
+  'Estes valores cobrem apenas emprego formal com carteira assinada, que é o '
+  + 'que CAGED e RAIS registram. Contratos PJ e trabalho informal não entram. '
+  + 'Em carreiras onde PJ é comum, como design e desenvolvimento, o mercado '
+  + 'real tende a pagar acima do que aparece aqui.'
+
 export const METODOLOGIA_NIVEL =
   'Os níveis são derivados do tempo na empresa atual (RAIS 2025): até 2 anos, ' +
   '2 a 5 anos e mais de 5 anos. Isso não é experiência de carreira — quem tem ' +
