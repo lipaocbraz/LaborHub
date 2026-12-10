@@ -2,6 +2,7 @@ import { NavLink, Link } from 'react-router-dom'
 import { BellRing, User } from 'lucide-react'
 import Logo from './Logo'
 import './Header.css'
+import { useConta } from '../contexts/Conta'
 
 const links = [
   { to: '/propostas', label: 'Propostas' },
@@ -11,6 +12,7 @@ const links = [
 ]
 
 export default function Header() {
+  const { entrou, pessoa } = useConta()
   return (
     <header className="header">
       <div className="header__bar">
@@ -35,9 +37,15 @@ export default function Header() {
             <BellRing size={18} />
           </NavLink>
           <span className="header__divider" />
-          <Link to="/perfil" className="header__avatar" aria-label="Meu perfil">
-            <User size={20} />
-          </Link>
+          {entrou ? (
+            <Link to="/perfil" className="header__avatar" aria-label={`Perfil de ${pessoa.nome}`}>
+              <User size={20} />
+            </Link>
+          ) : (
+            <Link to="/entrar" className="btn btn--ghost header__entrar">
+              Entrar
+            </Link>
+          )}
         </div>
       </div>
     </header>

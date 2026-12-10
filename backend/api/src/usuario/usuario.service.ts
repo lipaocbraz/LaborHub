@@ -15,8 +15,8 @@ export class UsuarioService {
   // ------------------------------------------------------------- perfil
   async verPerfil(usuarioId: string) {
     const linhas = await this.banco.consultar<Record<string, unknown>>(
-      `SELECT u.id, u.email, u.nome, u.criado_em,
-              p.cod_cbo, p.cod_ibge, p.nivel, p.resumo
+      `SELECT u.id, u.email, u.nome, u.criado_em AS "criadoEm",
+              p.cod_cbo AS "codCbo", p.cod_ibge AS "codIbge", p.nivel, p.resumo
          FROM usuario u
          LEFT JOIN perfil p ON p.usuario_id = u.id
         WHERE u.id = $1 AND u.excluido_em IS NULL`,
@@ -48,7 +48,7 @@ export class UsuarioService {
   // ------------------------------------------------------ notificacoes
   listarNotificacoes(usuarioId: string, apenasNaoLidas = false) {
     return this.banco.consultar(
-      `SELECT id, texto, lida_em, criado_em FROM notificacao
+      `SELECT id, texto, lida_em AS "lidaEm", criado_em AS "criadoEm" FROM notificacao
         WHERE usuario_id = $1 ${apenasNaoLidas ? 'AND lida_em IS NULL' : ''}
         ORDER BY criado_em DESC LIMIT 100`,
       [usuarioId],
@@ -70,7 +70,7 @@ export class UsuarioService {
   // ------------------------------------------------------ candidaturas
   listarCandidaturas(usuarioId: string) {
     return this.banco.consultar(
-      `SELECT id, proposta_ref, situacao, criado_em FROM candidatura
+      `SELECT id, proposta_ref AS "propostaRef", situacao, criado_em AS "criadoEm" FROM candidatura
         WHERE usuario_id = $1 ORDER BY criado_em DESC`,
       [usuarioId],
     );
@@ -87,7 +87,7 @@ export class UsuarioService {
     );
     if (linhas.length) return linhas[0];
     const jaExiste = await this.banco.consultar(
-      `SELECT id, proposta_ref, situacao, criado_em FROM candidatura
+      `SELECT id, proposta_ref AS "propostaRef", situacao, criado_em AS "criadoEm" FROM candidatura
         WHERE usuario_id = $1 AND proposta_ref = $2`,
       [usuarioId, propostaRef],
     );
@@ -113,11 +113,11 @@ export class UsuarioService {
    */
   async exportarDados(usuarioId: string) {
     const [conta] = await this.banco.consultar(
-      `SELECT id, email, nome, criado_em, atualizado_em FROM usuario WHERE id = $1`,
+      `SELECT id, email, nome, criado_em AS "criadoEm", atualizado_em AS "atualizadoEm" FROM usuario WHERE id = $1`,
       [usuarioId],
     );
     const [perfil] = await this.banco.consultar(
-      `SELECT cod_cbo, cod_ibge, nivel, resumo, atualizado_em FROM perfil WHERE usuario_id = $1`,
+      `SELECT cod_cbo AS "codCbo", cod_ibge AS "codIbge", nivel, resumo, atualizado_em AS "atualizadoEm" FROM perfil WHERE usuario_id = $1`,
       [usuarioId],
     );
     return {
