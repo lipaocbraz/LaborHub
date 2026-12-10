@@ -3,6 +3,7 @@ import { AlignLeft, Bookmark, BriefcaseBusiness, EyeOff, MapPin } from 'lucide-r
 import Layout from '../components/Layout'
 import CompanyLogo from '../components/CompanyLogo'
 import { propostas } from '../data/mock'
+import { cboDaArea, referenciaDoCargo, useMercadoDasAreas } from '../hooks/useMercadoDaArea'
 import './Propostas.css'
 
 // Tudo que aparece nos filtros sai do proprio dado. Antes as modalidades
@@ -22,6 +23,8 @@ function toggle(list, value) {
 }
 
 export default function Propostas() {
+  const mercado = useMercadoDasAreas(propostas.map((p) => p.area))
+  const reais = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
   const [tipoSel, setTipoSel] = useState([])
   const [modSel, setModSel] = useState([])
   const [area, setArea] = useState('')
@@ -99,6 +102,12 @@ export default function Propostas() {
         </aside>
 
         <div className="proposta-col">
+          <p className="proposta-aviso">
+            <strong>Estas vagas são exemplos.</strong> CAGED e RAIS são microdados
+            não-identificados: não trazem empregador nem vaga aberta, então não há
+            fonte pública para preencher esta lista. O que é medido de verdade é a
+            faixa salarial mostrada em cada card.
+          </p>
           <p className="proposta-contagem" aria-live="polite">
             {filtrando
               ? `${lista.length} de ${propostas.length} propostas`
@@ -109,6 +118,7 @@ export default function Propostas() {
             {lista.length === 0 && <li className="proposta-empty">Nenhuma proposta encontrada com esses filtros.</li>}
           {lista.map((p) => {
             const salva = salvas.includes(p.id)
+            const referencia = referenciaDoCargo(mercado[cboDaArea(p.area)], p.nivel)
             return (
               <li key={p.id} className="proposta card">
                 <CompanyLogo logo={p.logo} size={128} radius={14} className="proposta__logo" />
@@ -123,6 +133,19 @@ export default function Propostas() {
                       <BriefcaseBusiness size={16} /> {p.nivel}
                     </span>
                   </div>
+                  {referencia && !referencia.semDado && (
+                    <p className="proposta__mercado">
+                      Quem já trabalha nisso em {referencia.municipio} ganha, na mediana,
+                      {' '}<strong>{reais(referencia.mediana)}</strong> neste nível.
+                      {' '}RAIS {referencia.ano}, {referencia.amostra} vínculos.
+                    </p>
+                  )}
+                  {referencia?.semDado && (
+                    <p className="proposta__mercado proposta__mercado--vazio">
+                      Não há faixa medida para estágio na RAIS {referencia.ano}: bolsa de
+                      estágio não é vínculo formal.
+                    </p>
+                  )}
                 </div>
                 {p.poucaVisibilidade && (
                   <span className="proposta__flag">

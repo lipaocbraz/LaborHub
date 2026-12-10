@@ -8,7 +8,7 @@ const links = [
   { to: '/propostas', label: 'Propostas' },
   { to: '/salarios', label: 'Salários' },
   { to: '/empresas', label: 'Empresas' },
-  { to: '/global', label: 'Global' },
+  { to: '/panorama', label: 'Panorama' },
 ]
 
 export default function Header() {

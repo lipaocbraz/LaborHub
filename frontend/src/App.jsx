@@ -38,7 +38,8 @@ export default function App() {
         <Route path="/propostas" element={<Propostas />} />
         <Route path="/salarios" element={<Salarios />} />
         <Route path="/empresas" element={<Empresas />} />
-        <Route path="/global" element={<Global />} />
+        <Route path="/panorama" element={<Global />} />
+        <Route path="/global" element={<Navigate to="/panorama" replace />} />
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/cadastrar" element={<Cadastrar />} />
         <Route path="/perfil" element={<ExigeConta><Perfil /></ExigeConta>} />
