@@ -97,3 +97,9 @@
     margin-left: auto;
   }
 }
+
+.header__entrar {
+  padding: 7px 16px;
+  font-size: 0.86rem;
+  white-space: nowrap;
+}

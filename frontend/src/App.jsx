@@ -8,6 +8,9 @@ import Global from './pages/Global'
 import Perfil from './pages/Perfil'
 import Notificacoes from './pages/Notificacoes'
 import Sobre from './pages/Sobre'
+import Entrar from './pages/Entrar'
+import Cadastrar from './pages/Cadastrar'
+import ExigeConta from './components/ExigeConta'
 import LabiVoo from './components/LabiVoo'
 
 function ScrollToTop() {
@@ -36,8 +39,10 @@ export default function App() {
         <Route path="/salarios" element={<Salarios />} />
         <Route path="/empresas" element={<Empresas />} />
         <Route path="/global" element={<Global />} />
-        <Route path="/perfil" element={<Perfil />} />
-        <Route path="/notificacoes" element={<Notificacoes />} />
+        <Route path="/entrar" element={<Entrar />} />
+        <Route path="/cadastrar" element={<Cadastrar />} />
+        <Route path="/perfil" element={<ExigeConta><Perfil /></ExigeConta>} />
+        <Route path="/notificacoes" element={<ExigeConta><Notificacoes /></ExigeConta>} />
         <Route path="/sobre" element={<Sobre />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
