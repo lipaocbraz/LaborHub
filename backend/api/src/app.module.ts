@@ -6,6 +6,7 @@ import { OcupacoesModule } from './ocupacoes/ocupacoes.module';
 import { SalariosModule } from './salarios/salarios.module';
 import { CompararModule } from './comparar/comparar.module';
 import { RegioesModule } from './regioes/regioes.module';
+import { LabiModule } from './labi/labi.module';
 import { SaudeController } from './saude/saude.controller';
 
 @Module({
@@ -18,6 +19,7 @@ import { SaudeController } from './saude/saude.controller';
     SalariosModule,
     RegioesModule,
     CompararModule,
+    LabiModule,
   ],
   controllers: [SaudeController],
 })

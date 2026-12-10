@@ -190,6 +190,7 @@ Em `backend/api/src`. Documentação Swagger em `/api` quando sobe.
 | `GET /ocupacoes` | lista de ocupações CBO |
 | `GET /busca/ocupacoes` | busca por nome, inclusive apelido |
 | `GET /salarios/faixas` | faixas salariais por ocupação e região |
+| `POST /labi/entender` | qual das perguntas com dado a pessoa fez ao Labi (#31) |
 
 ### O que ainda não existe
 
@@ -197,7 +198,7 @@ Em `backend/api/src`. Documentação Swagger em `/api` quando sobe.
 - `GET /regioes` — hierarquia do IBGE para o mapa (#18)
 - `GET /oportunidades` — carreiras pouco conhecidas (#19)
 - Tudo de área do usuário: auth, perfil, candidatura (#21 a #25)
-- Qualquer coisa do mentor de bolso (#29)
+- Conversa com profissionais reais no mentor de bolso (#32, próximas versões)
 
 ---
 
@@ -229,8 +230,25 @@ seria reescrever o trabalho dele com chance alta de quebrar em silêncio.
 Interação: **um toque abre a conversa, segurar faz voar.**
 
 O painel de conversa tem 5 perguntas prontas, com respostas tiradas do dado
-real e a fonte em cada uma. O campo de digitar está **desligado** — ligar é a
-Frente D (#29), e o que ele vai chamar depende da decisão da #28.
+real e a fonte em cada uma, e um **campo de pergunta livre** (#31).
+
+A equipe decidiu na #28 que, nesta versão, o Labi é uma **IA restrita**:
+
+1. A pessoa digita, por exemplo, "compensa ficar em Recife sendo dev?".
+2. O front manda a frase para `POST /api/labi/entender`.
+3. A API devolve só **qual** das 5 perguntas é (`vale-sair`) e a carreira
+   citada (`212405`). Com `LABI_ANTHROPIC_API_KEY` no `.env`, quem entende é
+   um modelo (Claude Haiku 5.5); sem a chave, são palavras-chave.
+4. O front monta a resposta com a mesma função de sempre, em
+   `frontend/src/data/labi.js`, com dado real e fonte.
+
+O modelo **nunca escreve a resposta nem número**: a saída dele é validada
+contra a lista de ids, e qualquer outra coisa vira "não sei". Se a API estiver
+fora do ar, o front entende a frase sozinho por palavras-chave
+(`frontend/src/data/labiIntencao.js`). Se ninguém reconhecer a pergunta, o
+Labi diz que não sabe responder com dado, em vez de chutar.
+
+Profissionais reais respondendo ficam para as próximas versões (#32).
 
 ---
 

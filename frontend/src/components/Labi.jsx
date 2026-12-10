@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { MessageCircle, RotateCcw, Send, X } from 'lucide-react'
 import { carreiras } from '../data/mock'
 import { AUTOR, PERGUNTAS, novaConversa, novaMensagem, saudacao } from '../data/labi'
+import { entenderCarreira, entenderPergunta } from '../data/labiIntencao'
+import { entenderPerguntaDoLabi } from '../api/mercado'
 import './Labi.css'
 
 // Mentor de bolso (frente D, issues #29 a #32).
@@ -21,6 +23,8 @@ export default function Labi({ carreiraId = carreiras[0].id }) {
   const [conversa, setConversa] = useState(() => novaConversa(carreiraId))
   const [digitando, setDigitando] = useState(false)
   const [respondidas, setRespondidas] = useState([])
+  const [texto, setTexto] = useState('')
+  const [pensando, setPensando] = useState(false)
   const fim = useRef(null)
   const painel = useRef(null)
 
@@ -57,30 +61,67 @@ export default function Labi({ carreiraId = carreiras[0].id }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [aberto])
 
-  const perguntar = (pergunta) => {
-    const carreira =
-      carreiras.find((c) => c.id === carreiraId) ?? carreiras[0]
-    const { texto, fonte } = pergunta.responder(carreira)
-
+  // Mostra a pergunta da pessoa e, depois de uma pausa, a resposta do Labi.
+  // A pausa e so para a resposta nao aparecer antes da pergunta na tela.
+  const responderNaTela = (textoUsuario, resposta) => {
     setConversa((c) => ({
       ...c,
-      mensagens: [
-        ...c.mensagens,
-        novaMensagem(AUTOR.USUARIO, pergunta.rotulo),
-      ],
+      mensagens: [...c.mensagens, novaMensagem(AUTOR.USUARIO, textoUsuario)],
     }))
-    setRespondidas((r) => [...r, pergunta.id])
     setDigitando(true)
-
-    // A pausa e so para a resposta nao aparecer antes da pergunta na tela.
-    // Quando houver back-end, aqui entra a chamada de verdade.
     window.setTimeout(() => {
       setDigitando(false)
       setConversa((c) => ({
         ...c,
-        mensagens: [...c.mensagens, novaMensagem(AUTOR.LABI, texto, fonte)],
+        mensagens: [
+          ...c.mensagens,
+          novaMensagem(AUTOR.LABI, resposta.texto, resposta.fonte),
+        ],
       }))
     }, 550)
+  }
+
+  // `textoUsuario` e o que aparece no balao da pessoa: o rotulo do botao,
+  // ou a frase que ela digitou. `idCarreira` permite responder sobre uma
+  // carreira citada na frase, em vez da que esta na tela.
+  const perguntar = (pergunta, textoUsuario = pergunta.rotulo, idCarreira = carreiraId) => {
+    const carreira =
+      carreiras.find((c) => c.id === idCarreira) ?? carreiras[0]
+    setRespondidas((r) => (r.includes(pergunta.id) ? r : [...r, pergunta.id]))
+    responderNaTela(textoUsuario, pergunta.responder(carreira))
+  }
+
+  // Pergunta livre (issue #31): descobre qual das perguntas com dado a
+  // pessoa quis fazer. Primeiro pergunta a API (que usa IA quando tem chave);
+  // se a API estiver fora do ar, entende aqui mesmo por palavras-chave.
+  // Se nao reconhecer, diz que nao sabe em vez de chutar.
+  const enviar = async (e) => {
+    e.preventDefault()
+    const frase = texto.trim()
+    if (!frase || digitando || pensando) return
+    setTexto('')
+
+    setPensando(true)
+    const api = await entenderPerguntaDoLabi(frase)
+    setPensando(false)
+    const entendido = api.ok
+      ? api.dado
+      : { pergunta: entenderPergunta(frase), carreira: entenderCarreira(frase) }
+
+    const pergunta = PERGUNTAS.find((p) => p.id === entendido.pergunta)
+    if (pergunta) {
+      perguntar(pergunta, frase, entendido.carreira ?? carreiraId)
+      return
+    }
+    setRespondidas([]) // volta a mostrar todas as sugestoes abaixo
+    responderNaTela(frase, {
+      texto:
+        'Essa eu ainda não sei responder com dado, e prefiro não chutar.\n\n' +
+        'Por enquanto eu sei falar de salário, vagas, estágio, o nome ' +
+        'oficial da profissão e como Recife paga comparado ao Nordeste. ' +
+        'Escolhe uma das sugestões aqui embaixo ou pergunta de outro jeito.',
+      fonte: null,
+    })
   }
 
   const reiniciar = () => {
@@ -154,7 +195,7 @@ export default function Labi({ carreiraId = carreiras[0].id }) {
               </div>
             ))}
 
-            {digitando && (
+            {(digitando || pensando) && (
               <div className="labi-msg labi-msg--labi labi-msg--digitando">
                 <span />
                 <span />
@@ -186,25 +227,28 @@ export default function Labi({ carreiraId = carreiras[0].id }) {
             )}
           </div>
 
-          <form
-            className="labi-painel__escrever"
-            onSubmit={(e) => e.preventDefault()}
-          >
+          <form className="labi-painel__escrever" onSubmit={enviar}>
             <input
               type="text"
-              placeholder="Escrever para o Labi…"
-              disabled
-              aria-label="Escrever uma pergunta (ainda não disponível)"
+              placeholder="Ex.: quanto ganha um designer?"
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              maxLength={300}
+              aria-label="Escrever uma pergunta para o Labi"
             />
-            <button type="submit" disabled aria-label="Enviar">
+            <button
+              type="submit"
+              disabled={!texto.trim() || digitando || pensando}
+              aria-label="Enviar"
+            >
               <Send size={17} />
             </button>
           </form>
 
           <p className="labi-painel__aviso">
-            Pergunta livre ainda não funciona: a equipe precisa decidir se o
-            mentor será uma IA ou um profissional de verdade. As respostas
-            acima são montadas com RAIS 2025 e Novo CAGED, não geradas.
+            O Labi entende a sua pergunta e responde só com dado da RAIS 2025
+            e do Novo CAGED, nunca com número inventado. Em breve: conversa
+            com profissionais da área.
           </p>
         </section>
       )}
