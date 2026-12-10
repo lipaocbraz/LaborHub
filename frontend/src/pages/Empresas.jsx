@@ -178,6 +178,11 @@ export default function Empresas() {
           </label>
         </div>
 
+        <p className="empresa-aviso">
+          <strong>Estas empresas são exemplos.</strong> CAGED e RAIS não trazem nome
+          nem CNPJ de empregador, então nenhuma lista de empresas sai de fonte
+          pública. O dado medido do projeto está em Salários e no Panorama.
+        </p>
         <ul className="empresa-list">
           {visiveis.map((e) => (
             <li key={e.id} className="empresa-row">

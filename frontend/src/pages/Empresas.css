@@ -362,3 +362,13 @@ select.empresas__ordem {
   opacity: 0.4;
   cursor: default;
 }
+
+.empresa-aviso {
+  margin: 0 0 18px;
+  padding: 13px 15px;
+  border: 1px solid var(--yellow);
+  border-radius: 12px;
+  background: var(--yellow-soft);
+  font-size: 0.86rem;
+  line-height: 1.6;
+}

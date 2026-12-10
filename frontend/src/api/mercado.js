@@ -52,3 +52,8 @@ export function entenderPerguntaDoLabi(texto) {
     body: JSON.stringify({ texto }),
   })
 }
+
+export function panoramaRegioes(ocupacao) {
+  const q = ocupacao ? `?ocupacao=${ocupacao}` : ''
+  return buscar(`/regioes${q}`)
+}
