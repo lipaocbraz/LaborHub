@@ -13,11 +13,11 @@ const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3001/api'
 // Sem isto, uma API lenta trava a tela em "carregando" para sempre.
 const LIMITE_MS = 8000
 
-async function buscar(caminho) {
+async function buscar(caminho, opcoes = {}) {
   const corta = new AbortController()
   const relogio = setTimeout(() => corta.abort(), LIMITE_MS)
   try {
-    const resposta = await fetch(`${BASE}${caminho}`, { signal: corta.signal })
+    const resposta = await fetch(`${BASE}${caminho}`, { ...opcoes, signal: corta.signal })
     if (!resposta.ok) {
       return { ok: false, erro: `a API respondeu ${resposta.status}` }
     }
@@ -41,4 +41,14 @@ export function compararOcupacoes(ocupacoes, municipio) {
 
 export function saude() {
   return buscar('/saude')
+}
+
+// Labi (issue #31): a API diz QUAL pergunta com dado a pessoa fez.
+// A resposta em si continua sendo montada no front, em data/labi.js.
+export function entenderPerguntaDoLabi(texto) {
+  return buscar('/labi/entender', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ texto }),
+  })
 }
