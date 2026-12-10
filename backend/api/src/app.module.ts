@@ -5,6 +5,7 @@ import { BancoModule } from './banco/banco.module';
 import { OcupacoesModule } from './ocupacoes/ocupacoes.module';
 import { SalariosModule } from './salarios/salarios.module';
 import { AuthModule } from './auth/auth.module';
+import { UsuarioModule } from './usuario/usuario.module';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { CompararModule } from './comparar/comparar.module';
@@ -20,6 +21,7 @@ import { SaudeController } from './saude/saude.controller';
     OcupacoesModule,
     SalariosModule,
     AuthModule,
+    UsuarioModule,
     // Teto geral de requisicoes. O login tem um limite proprio, mais
     // apertado, no proprio controller: sem isso nada impede alguem de
     // testar senha atras de senha.
