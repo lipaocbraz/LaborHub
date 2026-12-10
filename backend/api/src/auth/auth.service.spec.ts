@@ -100,3 +100,28 @@ describe('AuthService', () => {
     expect(sqls.some((s) => s.includes('UPDATE sessao') && s.includes('revogado_em'))).toBe(true);
   });
 });
+
+describe('AuthService, protecao de tempo', () => {
+  // Esta e a razao de existir o hash fantasma: sem ele, email inexistente
+  // responde na hora e email existente demora o bcrypt, e esse tempo conta
+  // a mesma coisa que a mensagem de erro esconde.
+  it('demora parecido para email que existe e para email que nao existe', async () => {
+    const hash = await bcrypt.hash('a senha correta', 12);
+    const comUsuario = new AuthService(
+      fazerBanco([[{ id: '7', email: 'a@b.c', senha_hash: hash, nome: 'Ana' }]]),
+      new JwtService(), config);
+    const semUsuario = new AuthService(fazerBanco([[]]), new JwtService(), config);
+
+    const medir = async (f: () => Promise<unknown>) => {
+      const t = Date.now();
+      await f().catch(() => undefined);
+      return Date.now() - t;
+    };
+    const comTempo = await medir(() => comUsuario.entrar('a@b.c', 'errada'));
+    const semTempo = await medir(() => semUsuario.entrar('naoexiste@b.c', 'errada'));
+
+    // Nao exige igualdade: exige que o caso sem usuario nao seja uma ordem
+    // de grandeza mais rapido, que e o que entregaria a informacao.
+    expect(semTempo).toBeGreaterThan(comTempo * 0.3);
+  });
+});

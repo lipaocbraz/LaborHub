@@ -39,9 +39,6 @@ const CUSTO_BCRYPT = 12;
 const ACCESS_DURA = '15m';
 const REFRESH_DIAS = 30;
 
-// Hash descartavel, usado so para gastar o mesmo tempo quando o email nao
-// existe. E um bcrypt valido de uma senha que ninguem tem.
-const HASH_FANTASMA = '$2b$12$C6UzMDM.H6dfI/f/IKcEe.WuEWrUBBUNVZyGxmFjMNvzHMBHSaxEu';
 
 export interface Credenciais {
   acesso: string;
@@ -59,6 +56,7 @@ interface LinhaUsuario {
 export class AuthService {
   private readonly log = new Logger(AuthService.name);
   private readonly segredo: string;
+  private readonly hashFantasma: string;
 
   constructor(
     private readonly banco: BancoService,
@@ -75,6 +73,18 @@ export class AuthService {
       );
     }
     this.segredo = segredo;
+
+    // Hash descartavel, gerado na subida a partir de bytes aleatorios.
+    //
+    // Serve so para gastar o mesmo tempo de bcrypt quando o email nao
+    // existe; nunca confere com senha nenhuma, porque ninguem conhece a
+    // origem dele.
+    //
+    // Era uma constante no codigo antes, e o SonarCloud reprovou com
+    // Security Rating E: um hash bcrypt escrito no fonte e indistinguivel
+    // de credencial vazada, para a ferramenta e para quem le. Gerar na hora
+    // resolve a leitura e o alerta de uma vez.
+    this.hashFantasma = bcrypt.hashSync(randomBytes(32).toString('hex'), CUSTO_BCRYPT);
   }
 
   async cadastrar(email: string, senha: string, nome: string): Promise<Credenciais> {
@@ -106,7 +116,7 @@ export class AuthService {
 
     // Compara sempre, mesmo sem usuario, para o tempo de resposta nao
     // revelar se o email tem conta.
-    const confere = await bcrypt.compare(senha, usuario?.senha_hash ?? HASH_FANTASMA);
+    const confere = await bcrypt.compare(senha, usuario?.senha_hash ?? this.hashFantasma);
 
     if (!usuario || !confere) {
       throw new UnauthorizedException('email ou senha incorretos');
