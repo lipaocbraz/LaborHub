@@ -4,6 +4,7 @@ import {
 } from 'lucide-react'
 import Layout from '../components/Layout'
 import CompanyLogo from '../components/CompanyLogo'
+import SetoresReais from '../components/SetoresReais'
 import { empresas } from '../data/mock'
 import './Empresas.css'
 
@@ -69,6 +70,9 @@ export default function Empresas() {
           Conheça as empresas do mercado, explore sua cultura, benefícios e oportunidades.
         </p>
       </section>
+
+      {/* Dado real primeiro; as empresas de exemplo vem depois, com o aviso. */}
+      <SetoresReais />
 
       <section className="container empresas">
         <div className="empresas__filters">

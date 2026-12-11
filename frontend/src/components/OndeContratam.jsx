@@ -4,6 +4,10 @@ import { ondeContratam } from '../api/mercado'
 import { verPerfil } from '../api/conta'
 import { useConta } from '../contexts/Conta'
 import { carreiras } from '../data/mock'
+import {
+  UFS, comSinal, mesPorExtenso, numero, reais,
+} from '../utils/formatoMercado'
+import './MercadoReal.css'
 import './OndeContratam.css'
 
 // "Onde estao contratando": o que o CAGED tem de verdade no lugar de vagas.
@@ -12,18 +16,6 @@ import './OndeContratam.css'
 // propostas so pode ser exemplo. O que eles trazem e ONDE cada profissao foi
 // contratada no mes, que responde a mesma pergunta de quem procura emprego:
 // para onde olhar. Quem entrou na conta ve a area do proprio perfil.
-
-const UFS = [
-  'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA',
-  'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
-]
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho',
-  'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-
-const mesPorExtenso = (c) => (c ? `${MESES[Number(c.slice(4)) - 1]} de ${c.slice(0, 4)}` : '')
-const numero = (v) => v.toLocaleString('pt-BR')
-const reais = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
-const comSinal = (v) => (v > 0 ? `+${numero(v)}` : numero(v))
 
 export default function OndeContratam() {
   const { entrou } = useConta()
@@ -70,13 +62,13 @@ export default function OndeContratam() {
             </p>
           </div>
           <div className="contratando__filtros">
-            <label>
+            <label className="filtro-real">
               <span>Profissão</span>
               <select value={cbo} onChange={(e) => { setCbo(Number(e.target.value)); setDoPerfil(false) }}>
                 {carreiras.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
               </select>
             </label>
-            <label>
+            <label className="filtro-real">
               <span>Onde</span>
               <select value={uf} onChange={(e) => setUf(e.target.value)}>
                 <option value="">Todo o Brasil</option>
@@ -110,7 +102,7 @@ export default function OndeContratam() {
               {' '}em {numero(dado.total.cidades)} {dado.total.cidades === 1 ? 'cidade' : 'cidades'}
               {uf ? ` de ${uf}` : ' do Brasil'} em {mesPorExtenso(dado.competencia)}
               {' '}· saldo{' '}
-              <span className={dado.total.saldo >= 0 ? 'is-pos' : 'is-neg'}>{comSinal(dado.total.saldo)}</span>
+              <span className={dado.total.saldo >= 0 ? 'saldo-pos' : 'saldo-neg'}>{comSinal(dado.total.saldo)}</span>
             </p>
 
             <ol className="contratando__lista">
@@ -126,7 +118,7 @@ export default function OndeContratam() {
                       <span style={{ width: `${Math.max(3, (c.admissoes / maior) * 100)}%` }} />
                     </div>
                     <div className="contratando__linha contratando__detalhe">
-                      <span className={c.saldo >= 0 ? 'is-pos' : 'is-neg'}>
+                      <span className={c.saldo >= 0 ? 'saldo-pos' : 'saldo-neg'}>
                         {c.saldo >= 0 ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
                         {' '}saldo {comSinal(c.saldo)}
                       </span>
@@ -141,7 +133,7 @@ export default function OndeContratam() {
               ))}
             </ol>
 
-            <p className="contratando__fonte">
+            <p className="fonte-real">
               Fonte: Novo CAGED (Ministério do Trabalho e Emprego), {mesPorExtenso(dado.competencia)}.
               Saldo = admissões menos desligamentos no mês. Salário de entrada só aparece com pelo
               menos 30 admissões na cidade. Cobre apenas emprego formal (CLT), e um mês só não é tendência.

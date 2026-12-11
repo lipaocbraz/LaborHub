@@ -9,6 +9,7 @@ import { RegioesModule } from './regioes/regioes.module';
 import { LabiModule } from './labi/labi.module';
 import { OportunidadesModule } from './oportunidades/oportunidades.module';
 import { ContratandoModule } from './contratando/contratando.module';
+import { SetoresModule } from './setores/setores.module';
 import { AuthModule } from './auth/auth.module';
 import { UsuarioModule } from './usuario/usuario.module';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -28,6 +29,7 @@ import { SaudeController } from './saude/saude.controller';
     LabiModule,
     OportunidadesModule,
     ContratandoModule,
+    SetoresModule,
     AuthModule,
     UsuarioModule,
     // Teto geral de requisicoes. O login tem um limite proprio, mais
