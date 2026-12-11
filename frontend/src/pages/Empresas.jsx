@@ -19,7 +19,6 @@ const opcoes = (campo) => [...new Set(empresas.map((e) => e[campo]))].sort()
 const ORDENS = {
   relevantes: { rotulo: 'Mais relevantes', cmp: (a, b) => b.vagas - a.vagas },
   nome: { rotulo: 'Nome (A-Z)', cmp: (a, b) => a.nome.localeCompare(b.nome, 'pt-BR') },
-  vagas: { rotulo: 'Menos vagas', cmp: (a, b) => a.vagas - b.vagas },
 }
 
 export default function Empresas() {
@@ -75,6 +74,13 @@ export default function Empresas() {
       <SetoresReais />
 
       <section className="container empresas">
+        {/* O aviso vem antes de tudo o que e exemplo (destaques e lista), nao
+            no meio: quem le de cima para baixo tem de saber antes. */}
+        <p className="empresa-aviso">
+          <strong>Daqui para baixo, as empresas são exemplos.</strong> CAGED e RAIS não
+          trazem nome nem CNPJ de empregador, então nenhuma lista de empresas sai de
+          fonte pública. O dado medido está nos setores acima, em Salários e no Panorama.
+        </p>
         <div className="empresas__filters">
           <label className="search empresas__search">
             <Search size={20} />
@@ -152,7 +158,7 @@ export default function Empresas() {
                 </button>
               </div>
               <p>{e.descricao}</p>
-              <span className="chip chip--blue">Vagas abertas</span>
+              <span className="chip chip--yellow">Exemplo</span>
             </article>
           ))}
         </div>
@@ -182,11 +188,6 @@ export default function Empresas() {
           </label>
         </div>
 
-        <p className="empresa-aviso">
-          <strong>Estas empresas são exemplos.</strong> CAGED e RAIS não trazem nome
-          nem CNPJ de empregador, então nenhuma lista de empresas sai de fonte
-          pública. O dado medido do projeto está em Salários e no Panorama.
-        </p>
         <ul className="empresa-list">
           {visiveis.map((e) => (
             <li key={e.id} className="empresa-row">
@@ -196,7 +197,7 @@ export default function Empresas() {
                 <small>{e.setor} - {e.local}</small>
               </div>
               <span className="empresa-row__size"><Users size={20} /> {e.funcionarios}</span>
-              <span className="empresa-row__vagas">{e.vagas} vagas</span>
+              <span className="empresa-row__vagas"><span className="chip chip--yellow">Exemplo</span></span>
               <button
                 type="button"
                 className="btn btn--outline btn--sm"
@@ -214,7 +215,6 @@ export default function Empresas() {
                     <div><dt>Setor</dt><dd>{e.setor}</dd></div>
                     <div><dt>Local</dt><dd>{e.local}</dd></div>
                     <div><dt>Porte</dt><dd>{e.funcionarios} funcionários</dd></div>
-                    <div><dt>Vagas abertas</dt><dd>{e.vagas}</dd></div>
                   </dl>
                   <p className="empresa-row__aviso">
                     Empresa de exemplo. Os microdados do CAGED e da RAIS são
