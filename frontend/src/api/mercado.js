@@ -57,3 +57,10 @@ export function panoramaRegioes(ocupacao) {
   const q = ocupacao ? `?ocupacao=${ocupacao}` : ''
   return buscar(`/regioes${q}`)
 }
+
+// "Onde estao contratando" (Propostas): cidades que mais contrataram a
+// ocupacao no mes. Sem uf, o Brasil inteiro.
+export function ondeContratam(ocupacao, uf) {
+  const q = uf ? `&uf=${uf}` : ''
+  return buscar(`/contratando?ocupacao=${ocupacao}${q}`)
+}

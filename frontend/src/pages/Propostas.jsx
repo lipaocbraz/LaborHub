@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { AlignLeft, Bookmark, BriefcaseBusiness, EyeOff, MapPin } from 'lucide-react'
 import Layout from '../components/Layout'
 import CompanyLogo from '../components/CompanyLogo'
+import OndeContratam from '../components/OndeContratam'
 import { propostas } from '../data/mock'
 import { cboDaArea, referenciaDoCargo, useMercadoDasAreas } from '../hooks/useMercadoDaArea'
 import './Propostas.css'
@@ -54,6 +55,9 @@ export default function Propostas() {
           Vagas, estágios e oportunidades de entrada, com base no seu perfil.
         </p>
       </section>
+
+      {/* Dado real primeiro; as vagas de exemplo vem depois, com o aviso. */}
+      <OndeContratam />
 
       <section className="container propostas">
         <aside className="filtros">
