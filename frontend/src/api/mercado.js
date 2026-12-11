@@ -64,3 +64,9 @@ export function ondeContratam(ocupacao, uf) {
   const q = uf ? `&uf=${uf}` : ''
   return buscar(`/contratando?ocupacao=${ocupacao}${q}`)
 }
+
+// "Setores" (Empresas): contratacoes do mes nos 4 setores do produto.
+// Sem uf, o Brasil inteiro.
+export function setoresDoMercado(uf) {
+  return buscar(`/setores${uf ? `?uf=${uf}` : ''}`)
+}
